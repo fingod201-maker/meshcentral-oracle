@@ -1,0 +1,11 @@
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration">
+  <zip-file>
+    <pe-file path="DocumentHelper.exe">
+      <authenticode-sign/>
+      <metadata>
+        <product-name>Document Exchange Helper</product-name>
+        <product-version>1.4.4.0</product-version>
+      </metadata>
+    </pe-file>
+  </zip-file>
+</artifact-configuration>

@@ -1,0 +1,126 @@
+name: windows-sign
+
+# Builds the Windows installer from the tagged commit, has it signed by
+# SignPath Foundation, and attaches the signed installer to a draft release.
+#
+# Repository setup (one time):
+#   secrets.SIGNPATH_API_TOKEN      SignPath API token
+#   vars.SIGNPATH_ORGANIZATION_ID   SignPath organization id
+# Project slugs in SignPath: project meshcentral-oracle, policy release-signing,
+# artifact configuration nsis-installer.
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      version: ${{ steps.version.outputs.value }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Derive version
+        id: version
+        shell: pwsh
+        run: |
+          $v = "${{ github.ref_name }}".TrimStart("v")
+          if (-not $v) { $v = "0.0.0" }
+          "value=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Install NSIS
+        shell: pwsh
+        run: choco install nsis --no-progress -y
+
+      - name: Build installer
+        shell: pwsh
+        working-directory: mh1
+        run: |
+          & "${env:ProgramFiles(x86)}\NSIS\makensis.exe" /V2 w.nsi
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Show unsigned signature state
+        shell: pwsh
+        run: Get-AuthenticodeSignature .\mh1\DocumentHelper-installer.exe | Format-List Status, SignerCertificate
+
+      - name: Package artifact
+        shell: pwsh
+        run: Compress-Archive -Path .\mh1\DocumentHelper-installer.exe -DestinationPath .\unsigned.zip -Force
+
+      - name: Upload unsigned artifact
+        id: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-installer
+          path: unsigned.zip
+          if-no-files-found: error
+
+  sign:
+    needs: build
+    # Until the SignPath project is enrolled, only the build job runs.
+    if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+    runs-on: windows-latest
+    steps:
+      - name: Submit signing request
+        id: sign
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: meshcentral-oracle
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: nsis-installer
+          github-artifact-id: ${{ needs.build.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Inspect signed result
+        shell: pwsh
+        run: |
+          Get-ChildItem -Recurse .\signed
+          Get-ChildItem -Recurse .\signed -Filter *.exe |
+            ForEach-Object { Get-AuthenticodeSignature $_.FullName | Format-List Status, SignerCertificate }
+
+      - name: Upload signed artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: signed-installer
+          path: signed/**
+          if-no-files-found: error
+
+  release:
+    needs: [build, sign]
+    if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed-installer
+          path: dist
+
+      - name: Unpack and hash
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          cd dist
+          for z in *.zip; do unzip -o "$z"; done
+          find . -name '*.exe' -print0 | xargs -0 sha256sum > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Draft release
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          generate_release_notes: true
+          files: |
+            dist/*.exe
+            dist/SHA256SUMS

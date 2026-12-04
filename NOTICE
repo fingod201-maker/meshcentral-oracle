@@ -1,0 +1,13 @@
+meshcentral-oracle
+Copyright 2026 the project maintainer and contributors
+
+This product includes software developed by the MeshCentral project
+(https://github.com/Ylianst/MeshCentral), licensed under the Apache
+License, Version 2.0.
+
+The deployment scripts, installer scripts, branding files and documentation
+in this repository are original work by the maintainer and contributors and
+are distributed under the Apache License, Version 2.0 (see LICENSE).
+
+"MeshCentral" is a trademark of its respective owner. "DocumentHelper" and
+"Document Exchange" are the branding used by this project's agent packaging.

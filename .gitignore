@@ -5,6 +5,10 @@
 *.p12
 *.pfx
 
+# Certum account notes (password, order number)
+certum-account.txt
+certum-order.txt
+
 # MeshCentral runtime data (never commit)
 meshcentral-data/
 meshcentral-backups/

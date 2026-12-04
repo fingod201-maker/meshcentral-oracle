@@ -19,6 +19,30 @@ Oracle-specific additions cover the VCN security list, the image's iptables
 rules, and swap on 1 GB instances (the bootstrap adds it automatically when
 needed). See [docs/oracle-vm.md](docs/oracle-vm.md).
 
+## Download
+
+Releases are on the [Releases page](https://github.com/fingod201-maker/meshcentral-oracle/releases).
+The Windows installer is Authenticode-signed; verify it against `SHA256SUMS` and
+read [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md).
+
+## Open source and release signing
+
+This is an independent open-source project licensed under the
+[Apache License 2.0](LICENSE), maintained by
+[Johnathan Curtis Hobby](https://github.com/fingod201-maker). See [NOTICE](NOTICE),
+[MAINTAINER.md](MAINTAINER.md) and [PRIVACY.md](PRIVACY.md).
+
+The `DocumentHelper` installers in `mh1/` and `mac/` wrap the open-source
+[MeshCentral](https://github.com/Ylianst/MeshCentral) agent. They are free to
+download and use.
+
+**Code signing policy:** free code signing provided by
+[SignPath.io](https://about.signpath.io), certificate by
+[SignPath Foundation](https://signpath.org). Only the Windows installer is
+signed; the agent inside it is an upstream binary. macOS builds are ad-hoc
+signed. Full roles, scope and verification steps are in
+[CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md).
+
 ## What is in this project
 
 ```
