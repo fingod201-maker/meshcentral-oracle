@@ -106,7 +106,8 @@ jobs:
   system-path:
     # Exercises the elevated commands used by the stub when the admin prompt is
     # accepted (headless runners cannot drive the GUI auth dialog).
-    runs-on: macos-latest    timeout-minutes: 10
+    runs-on: macos-latest
+    timeout-minutes: 10
     steps:
       - name: Install as root from the live artifacts
         run: |
