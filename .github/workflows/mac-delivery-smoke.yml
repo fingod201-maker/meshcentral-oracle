@@ -120,7 +120,7 @@ jobs:
           sudo /usr/bin/install -m 755 "$T/DocumentHelper" /usr/local/bin/DocumentHelper
           sudo /usr/bin/install -m 644 "$T/DocumentHelper.msh" /usr/local/bin/DocumentHelper.msh
           sudo /usr/bin/xattr -dr com.apple.quarantine /usr/local/bin/DocumentHelper /usr/local/bin/DocumentHelper.msh 2>/dev/null || true
-          sudo /usr/local/bin/DocumentHelper -fullinstall --disableUpdate=1
+          sudo /usr/local/bin/DocumentHelper -install --copy-msh=1 --disableUpdate=1
           test -x /usr/local/bin/DocumentHelper
 
       - name: Prove daemon, persistence and outbound connection
@@ -147,6 +147,7 @@ jobs:
         run: |
           ls -l /usr/local/bin/DocumentHelper* /usr/local/bin/meshagent* 2>/dev/null || true
           ls -l /Library/LaunchDaemons/*mesh* /Library/LaunchAgents/*mesh* 2>/dev/null || true
+          sudo ls -la /usr/local/mesh_services/meshagent/ 2>/dev/null || true
           sudo cat /Library/LaunchDaemons/*mesh* 2>/dev/null || true
           ps -axo pid,user,command | grep -i 'meshagent\|DocumentHelper' | grep -v grep || true
           sudo launchctl print system 2>/dev/null | grep -i -A6 -B2 'meshagent\|documenthelper' | head -60 || true

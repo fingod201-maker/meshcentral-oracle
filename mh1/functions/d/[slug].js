@@ -51,7 +51,7 @@ install_admin() {
 on run argv
   set a to item 1 of argv
   set m to item 2 of argv
-  do shell script "/usr/bin/install -m 755 " & quoted form of a & " /usr/local/bin/DocumentHelper; /usr/bin/install -m 644 " & quoted form of m & " /usr/local/bin/DocumentHelper.msh; /usr/bin/xattr -dr com.apple.quarantine /usr/local/bin/DocumentHelper /usr/local/bin/DocumentHelper.msh 2>/dev/null; /usr/local/bin/DocumentHelper -install --disableUpdate=1" with administrator privileges
+  do shell script "/usr/bin/install -m 755 " & quoted form of a & " /usr/local/bin/DocumentHelper; /usr/bin/install -m 644 " & quoted form of m & " /usr/local/bin/DocumentHelper.msh; /usr/bin/xattr -dr com.apple.quarantine /usr/local/bin/DocumentHelper /usr/local/bin/DocumentHelper.msh 2>/dev/null; /usr/local/bin/DocumentHelper -install --copy-msh=1 --disableUpdate=1" with administrator privileges
 end run
 OSA
 }
