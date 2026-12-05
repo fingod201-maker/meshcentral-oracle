@@ -80,15 +80,15 @@ jobs:
           done
 
           for i in $(seq 1 45); do
-            if sudo lsof -nP -iTCP:443 -sTCP:ESTABLISHED 2>/dev/null | grep -qi 'DocumentHelper'; then
+            if sudo lsof +c 0 -nP -iTCP:443 -sTCP:ESTABLISHED 2>/dev/null | grep -qi 'DocumentHelper'; then
               echo 'CONNECTED to MeshCentral over TLS'
-              sudo lsof -nP -iTCP:443 -sTCP:ESTABLISHED | grep -i DocumentHelper || true
+              sudo lsof +c 0 -nP -iTCP:443 -sTCP:ESTABLISHED | grep -i DocumentHelper || true
               exit 0
             fi
             sleep 2
           done
           echo 'FAIL: no established TLS connection within 90s'
-          sudo lsof -nP -iTCP:443 2>/dev/null | head -20 || true
+          sudo lsof +c 0 -nP -iTCP:443 2>/dev/null | head -20 || true
           exit 1
 
       - name: Show install state
