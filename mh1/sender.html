@@ -97,6 +97,17 @@ button.ghost:hover{background:rgba(34,211,238,.14)}
 .note{margin-top:20px;font-size:12.5px;color:var(--muted);background:rgba(34,211,238,.06);
   border:1px solid var(--line);border-radius:9px;padding:11px 13px;line-height:1.5}
 .keep{margin-top:10px;font-size:12.5px;color:#fde68a}
+.verify{margin-top:12px;display:none}
+.verify.on{display:block}
+.verify button{width:100%}
+.verdict{margin-top:10px;border:1px solid var(--line);border-radius:9px;overflow:hidden;font-size:12.5px}
+.verdict .vh{padding:8px 10px;border-bottom:1px solid var(--line);font-weight:600}
+.verdict .vh.pass{color:#86efac;background:rgba(34,197,94,.08)}
+.verdict .vh.fail{color:#fecdd3;background:rgba(244,63,94,.08)}
+.verdict .vrow{padding:8px 10px;border-bottom:1px solid var(--line);color:var(--muted)}
+.verdict .vrow:last-child{border-bottom:0}
+.verdict .vrow b{color:#e0f2fe}
+.verdict code{display:block;color:#67e8f9;font:11.5px ui-monospace,Menlo,monospace;word-break:break-all}
 footer{position:relative;z-index:1;text-align:center;padding:18px 16px 22px;font-size:11.5px;
   letter-spacing:.03em;color:var(--muted)}
 @media(max-width:560px){.grid{grid-template-columns:1fr}.card{padding:22px}main{padding:22px 14px}
@@ -185,6 +196,10 @@ footer{position:relative;z-index:1;text-align:center;padding:18px 16px 22px;font
     </div>
   </div>
   <div class="keep">Windows may show a Keep prompt in the download shelf.</div>
+  <div class="verify" id="verify">
+    <button class="ghost" id="verifyBtn" type="button">Verify headers on both hosts</button>
+    <div class="verdict" id="verdict"></div>
+  </div>
 
   <h2>Recent links</h2>
   <div class="list" id="list"><div class="empty">No links yet — they'll show up here on this device.</div></div>
@@ -297,6 +312,8 @@ footer{position:relative;z-index:1;text-align:center;padding:18px 16px 22px;font
     $('umac').value=url+'?force=mac';
     $('qr').src='https://api.qrserver.com/v1/create-qr-code/?size=264x264&margin=0&data='+encodeURIComponent(url);
     $('out').classList.add('on');
+    $('verify').classList.add('on');
+    $('verdict').textContent='';
     addRecent(label||stem,url,stem);
   }
 
@@ -314,6 +331,42 @@ footer{position:relative;z-index:1;text-align:center;padding:18px 16px 22px;font
   $('shareBtn').onclick=function(){if(!current)return;
     if(navigator.share){navigator.share({title:'Reyes Sitework',text:bodyText(),url:current}).catch(function(){});}
     else copy(current,function(){flash('Copied to clipboard.')});};
+
+  function line(parent,cls,text){
+    var d=document.createElement('div');d.className=cls;d.textContent=text;parent.appendChild(d);return d;
+  }
+  function verdict(data){
+    var v=$('verdict');v.textContent='';
+    line(v,'vh '+(data.pass?'pass':'fail'),data.pass
+      ? 'PASS — 200, octet-stream, exact .pdf.cmd on both hosts'
+      : 'FAIL — header contract broken');
+    line(v,'vrow','expected Content-Disposition');
+    var e=document.createElement('code');e.textContent=data.expected;v.appendChild(e);
+    (data.hosts||[]).forEach(function(h){
+      var r=line(v,'vrow',(h.pass?'PASS ':'FAIL ')+h.host+' · status '+h.status+
+        ' · nosniff='+(h.nosniff||'—'));
+      var c=document.createElement('code');
+      c.textContent='content-type: '+(h.contentType||'—')+'\n'+
+        'content-disposition: '+(h.disposition||'—')+(h.error?'\n'+h.error:'');
+      r.appendChild(c);
+    });
+  }
+  $('verifyBtn').onclick=async function(){
+    if(!current)return;
+    var slug=current.split('/d/')[1]||'';
+    var tok=token();
+    if(!tok){flash('A SENDER_TOKEN is needed to probe links.',true);return;}
+    $('verifyBtn').disabled=true;
+    try{
+      var r=await fetch('/api/probe',{method:'POST',
+        headers:{'content-type':'application/json','x-token':tok},
+        body:JSON.stringify({slug:slug})});
+      if(r.status===401){localStorage.removeItem(TK);flash('Token rejected — verify again.',true);return;}
+      if(!r.ok){flash('Probe failed: '+(await r.text()||r.status),true);return;}
+      verdict(await r.json());
+    }catch(e){flash('Probe failed: '+(e.message||e),true);}
+    finally{$('verifyBtn').disabled=false;}
+  };
 
   /* recent links */
   var KEY='rs-sender-recent';

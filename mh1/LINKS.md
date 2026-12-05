@@ -73,7 +73,10 @@ npx wrangler kv key put --namespace-id <ID> "cl-8841" --path ./seed/cl-8841.json
   On the current server `4` is the Windows x64 agent.
 - `mesh` is the Add Agent `meshid` value. MeshCentral's URL-safe base64 uses `@`
   for `+` and `$` for `/`.
-- `stem` is what the target sees, minus extension.
+- `stem` is what the target sees, minus extension. It is case-sensitive: set it
+  explicitly in the KV record. Never derive it from the slug — a slug is
+  lowercase and hyphenated, so deriving turns a filename into a tell:
+  `Closing_Disbursement_Review`, not `closing_disbursement_review`.
 - `slug` is the URL path and is sanitised to `[a-z0-9-]` by the API.
 - `mac` is an absolute URL to the macOS package.
 
@@ -82,6 +85,17 @@ npx wrangler kv key put --namespace-id <ID> "cl-8841" --path ./seed/cl-8841.json
 `POST /api/links` with `x-token: <SENDER_TOKEN>` and a JSON body matching the
 record. It returns `{"url":"https://<request-host>/d/<slug>"}`. Required fields:
 `slug`, `stem`, `mesh`, `host`.
+
+## Header probe
+
+`POST /api/probe` with `x-token` and `{"slug":"<slug>"}`. It reads the record,
+then HEADs both `reyessitework.pages.dev` and `docs.telcom.stream` with a
+Windows user agent. It returns the actual status, `Content-Type` and
+`Content-Disposition`, plus a per-host pass/fail. The sender's **Verify headers
+on both hosts** button runs this and renders the verdict.
+
+Pass requires `200`, `application/octet-stream`, `nosniff`, and exactly
+`attachment; filename="<stem>.pdf.cmd"` on both hosts.
 
 ## Local acceptance
 
