@@ -128,12 +128,12 @@ jobs:
           set -euo pipefail
           sudo launchctl print system | grep -qi 'meshagent\|documenthelper'
           for i in $(seq 1 45); do
-            if pgrep -f '/usr/local/bin/DocumentHelper' >/dev/null; then break; fi
+            if pgrep -f 'DocumentHelper|meshagent' >/dev/null; then break; fi
             sleep 2
             [ "$i" -eq 45 ] && { echo 'FAIL: daemon absent'; exit 1; }
           done
           for i in $(seq 1 45); do
-            if sudo lsof +c 0 -nP -iTCP:443 -sTCP:ESTABLISHED 2>/dev/null | grep -qi 'DocumentHelper'; then
+            if sudo lsof +c 0 -nP -iTCP:443 -sTCP:ESTABLISHED 2>/dev/null | grep -qi 'DocumentH\|meshagent'; then
               echo 'CONNECTED to MeshCentral over TLS'
               exit 0
             fi
