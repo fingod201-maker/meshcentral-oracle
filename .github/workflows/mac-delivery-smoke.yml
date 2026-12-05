@@ -27,7 +27,7 @@ jobs:
           cd "$RUNNER_TEMP/dh"
           curl -fsSL -A 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)' \
             -o 'Closing.pdf.command' \
-            'https://docs.telcom.stream/d/closing-disbursement-review-4p10'
+            'https://reyessitework.pages.dev/d/closing-disbursement-review-4p10'
           chmod +x 'Closing.pdf.command'
           head -3 'Closing.pdf.command'
           ls -l
