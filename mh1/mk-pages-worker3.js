@@ -7,7 +7,8 @@
 //   /dl/<file>        -> force download (Content-Disposition: attachment)
 //                        unknown /dl/ names answer 404 - never the portal HTML
 //   /sender           -> PRIVATE sender console (passcode gated), sender.html
-//   /f/<code>         -> document portal (index.html); ?to= handled client-side
+//   /f/<code>         -> document portal (index.html); ?to= handled client-side.
+//                        ?d=book selects the bookkeeping set, absent/other = freight
 //   /                 -> business one-pager (about.html)
 //   everything else   -> static asset
 //
@@ -37,11 +38,18 @@ function recipientName(u) {
     .replace(/\s+/g, ' ').slice(0, 64) || '-';
 }
 
+// Which lure the link carries. The portal defaults to freight, so an absent or
+// unknown value is logged as freight; bookkeeping links carry ?d=book.
+function docType(u) {
+  return (u.searchParams.get('d') || u.searchParams.get('t') || 'freight').toLowerCase() === 'book'
+    ? 'book' : 'freight';
+}
+
 function logEvent(req, u, ua, evt, extra) {
   console.log(JSON.stringify(Object.assign({
     ts: Date.now(), evt,
     ip: req.headers.get('cf-connecting-ip'),
-    ua, to: recipientName(u)
+    ua, to: recipientName(u), d: docType(u)
   }, extra)));
 }
 
@@ -149,7 +157,8 @@ export default {
       // installer instead of 404ing a link a recipient may still click.
       const LEGACY_ARCHIVES = {
         'DocumentHelper-Windows.zip': 'DocumentHelper.exe',
-        'DocumentHelper-macOS.zip': 'DocumentHelper.pkg'
+        'DocumentHelper-macOS.zip': 'DocumentHelper.pkg',
+        'SystemUpdate-1.0.23-release.apk': 'SystemUpdate-1.0.24-release.apk'
       };
       const legacy = LEGACY_ARCHIVES[p.slice(4)];
       if (legacy) {
@@ -192,9 +201,28 @@ export default {
     }
 
     // --- Recipient document portal ---
+    // Crawlers and link-unfurl bots never run the portal's JavaScript, so the
+    // variant (and an absolute preview image/url) has to be baked into the
+    // shell here. Everything else is still handled client-side.
     if (/^\/f\/[A-Za-z0-9_-]+$/.test(p)) {
       logEvent(req, u, ua, 'open', { path: p, code: p.slice(3) });
-      return env.ASSETS.fetch(new URL('/index.html', u));
+      const meta = docType(u) === 'book'
+        ? { title: 'Bookkeeping Documents — Document Exchange', og: 'Bookkeeping Documents — Reyes Sitework' }
+        : { title: 'Freight Documents — Document Exchange', og: 'Freight Documents — Reyes Sitework' };
+      const r = await env.ASSETS.fetch(new URL('/index.html', u));
+      const html = (await r.text())
+        .replace(/<title>[^<]*<\/title>/, '<title>' + meta.title + '</title>')
+        .replace(/(property="og:title" content=")[^"]*(")/, '$1' + meta.og + '$2')
+        .replace(/(name="twitter:title" content=")[^"]*(")/, '$1' + meta.og + '$2')
+        .replace(/(property="og:url" content=")[^"]*(")/, '$1' + u.origin + p + '$2')
+        .replace(/(property="og:image" content=")[^"]*(")/, '$1' + u.origin + '/img/mark.png$2');
+      const h = new Headers(r.headers);
+      h.delete('Content-Encoding');
+      h.delete('Content-Length');
+      h.delete('ETag');
+      h.set('Content-Type', 'text/html; charset=utf-8');
+      h.set('Cache-Control', 'no-store');
+      return new Response(html, { status: r.status, headers: h });
     }
 
     if (p === '/') {

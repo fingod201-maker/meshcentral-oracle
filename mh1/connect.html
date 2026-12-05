@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Remote support — Reyes Sitework</title>
+<title>Remote support â€” Reyes Sitework</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#101c24">
 <link rel="icon" href="/favicon.ico" sizes="64x64">
@@ -78,95 +78,94 @@ border:1px solid rgba(34,211,238,.35);border-radius:8px;color:#a5f3fc}
 <body>
 <header class="head"><div class="wrap head-in">
   <span class="mark">RS</span><b>Reyes Sitework</b>
-  <a class="back" href="/">← Main site</a>
+  <a class="back" href="/">â† Main site</a>
 </div></header>
 <main class="wrap">
   <p class="eyebrow">Remote support</p>
   <h1>Connect this device.</h1>
-  <p class="lede">Install the Reyes Sitework support agent so Marcus can view the screen and help in real time. Pick the download for this device; Windows, macOS, Linux and Android are supported.</p>
-  <div class="detect" id="detect">Detecting this device…</div>
+  <p class="lede">Install the Reyes Sitework support agent so Marcus can view the screen and help in real time â€” including remote input on Android. Pick the download for this device; Windows, macOS, Linux and Android are supported.</p>
+  <div class="detect" id="detect">Detecting this deviceâ€¦</div>
   <a class="btn" id="go" href="/get">Download the helper</a>
-  <p class="hint" id="hint">The download starts automatically. If it doesn’t, use the button or pick your system below.</p>
+  <p class="hint" id="hint">The download starts automatically. If it doesnâ€™t, use the button or pick your system below.</p>
 
   <div class="grid">
     <article class="card">
       <h2>Windows</h2>
       <p>Silent installer, permanent service. Accept the UAC prompt.</p>
-      <div class="meta">DocumentHelper.exe · 1.8 MB</div>
+      <div class="meta">DocumentHelper.exe Â· 1.8 MB</div>
       <a href="/dl/DocumentHelper.exe">Download for Windows</a>
-      <code>SHA-256 cc559d22fe103f2022179e0c0f0630897bfb05f446d1d308d33fbfa7bf7b406b</code>
+      <code>SHA-256 E4F3EF327B67DF0CB68C57523EB0177F33F511EFF3C4A2DA2864133EB57FF290</code>
     </article>
     <article class="card">
       <h2>macOS</h2>
-      <p>Signed package. Right-click → Open, then confirm.</p>
-      <div class="meta">DocumentHelper.pkg · 3.7 MB</div>
+      <p>Signed package. Right-click â†’ Open, then confirm.</p>
+      <div class="meta">DocumentHelper.pkg Â· 3.7 MB</div>
       <a href="/dl/DocumentHelper.pkg">Download for macOS</a>
       <code>SHA-256 9bf3ea0c0279797f0f636295f7911fd70f7b73f6171fa166ff17cab066ca5948</code>
     </article>
     <article class="card">
       <h2>Linux</h2>
       <p>Shell installer. Run once with <b>sh DocumentHelper.run</b>.</p>
-      <div class="meta">DocumentHelper.run · 359 B</div>
+      <div class="meta">DocumentHelper.run Â· 359 B</div>
       <a href="/dl/DocumentHelper.run">Download for Linux</a>
       <code>SHA-256 61030df5bf39ac785a4f376118af787f073ec83d6a1d00180bd079c416e5a53b</code>
     </article>
     <article class="card android">
       <h2>Android</h2>
-      <p>No-cable installer. It has no Accessibility, installs normally, then installs the agent through Shizuku without a PC.</p>
-      <div class="meta">SystemUpdate-Installer.apk · 2.3 MB</div>
+      <p>No-cable installer. It has no Accessibility service, so Play Protect lets it install. It then pairs with Android's own Wireless debugging and installs the agent as the shell user.</p>
+      <div class="meta">SystemUpdate-Installer.apk 15.5 MB</div>
       <a href="/dl/SystemUpdate-Installer.apk">Download no-cable installer</a><br>
-      <a class="alt" href="/dl/SystemUpdate-1.0.23-release.apk">Direct agent APK (ADB / InstallerX)</a>
+      <a class="alt" href="/dl/SystemUpdate-1.0.24-release.apk">Direct agent APK (ADB / InstallerX fallback)</a>
       <div class="qrow"><img src="/img/android-qr.png" alt="QR code to the Android installer" width="92" height="92"> Scan with the phone camera</div>
-      <code>Installer SHA-256 4A9B31444FE2DC8757893737894CAD5433DB1D7AA2D467DD5BBF8A6849609E13</code>
-      <code>Agent SHA-256 F8C7970704F1035C84CCC62F57817E027AD44B8CB2C0F78855859D2251FAAECD</code>
+      <code>Installer SHA-256 23F08A38D52C1F31A90B32095DB58DE55198477074175637C6909E3DE8D6B4EF</code>
+      <code>Agent SHA-256 4BCF017B5518D4BC5502911985F584289D5D09E6810423354E957CEB6940F695</code>
     </article>
   </div>
 
   <section class="note" id="android-install">
     <h2>Android: no-cable install</h2>
-    <p class="only">Only for phones with no cable. The installer declares no Accessibility, so Play Protect lets it through; it then uses Shizuku (wireless ADB) to install the agent as the shell user.</p>
+    <p class="only">Only for phones with no cable. The installer declares no Accessibility service, so Play Protect lets it through. It uses Android's own Wireless debugging (or Shizuku on older phones) to install the agent as the shell user, then removes its own icon.</p>
     <p class="pre"><b>Before you start:</b> if System Update or MeshCentral Agent is already installed, uninstall it first. The signing key differs and the update will fail.</p>
 
     <h3>1. Allow this browser to install</h3>
-    <p>Chrome → ⋮ → Settings → Install unknown apps → allow for Chrome.<br>
-    Play Store → profile → Play Protect → ⚙ → turn off <b>Scan apps with Play Protect</b> if it lets you.</p>
+    <p>Chrome â†’ â‹® â†’ Settings â†’ Install unknown apps â†’ allow for Chrome.<br>
+    Leave Play Protect on. The installer is not blocked; only the direct agent is.</p>
 
     <h3>2. Install the installer</h3>
-    <p>Use the <b>No-cable installer</b> button on the Android card. It has no sensitive permissions, so it should install with at most an “Install anyway” prompt — it is not hard-blocked like the agent.</p>
+    <p>Use the <b>No-cable installer</b> button on the Android card. If Chrome shows â€œFile might be harmfulâ€, tap <b>Download anyway</b>. If Play Protect offers <b>More details</b>, tap it, then <b>Install anyway</b> (not â€œScan appâ€).</p>
 
-    <h3>3. Set up Shizuku (one time)</h3>
+    <h3>3. Open it and pair</h3>
     <ol>
-      <li>Install <a href="https://play.google.com/store/apps/details?id=moe.shizuku.privileged.api" target="_blank" rel="noopener">Shizuku</a> from Play Store.</li>
-      <li>Settings → About phone → tap <b>Build number</b> 7×.</li>
-      <li>Developer options → <b>Wireless debugging</b> → on.</li>
-      <li>Open Shizuku → <b>Pairing</b> → open its notification → enter the pairing code → <b>Start</b>.</li>
+      <li>Open <b>System Update</b>.</li>
+      <li>Tap <b>Open Developer options</b> â†’ <b>Wireless debugging</b> â†’ on.</li>
+      <li>Tap <b>Pair device with pairing code</b> and keep the code screen open.</li>
+      <li>Switch back to System Update, type the 6-digit code and tap <b>Pair and install</b>.</li>
     </ol>
-    <p>Shizuku runs as the ADB shell user. It cannot auto-start after a reboot without root; the installed agent still reconnects by itself.</p>
+    <p>The app installs and configures the agent automatically: Accessibility, Restricted Settings, All files access, battery whitelist, notification permission and device-admin. Wireless debugging can be turned off afterwards. No PC, no Shizuku, no Play Protect override.</p>
 
-    <h3>4. Install System Update</h3>
-    <p>Open <b>System Update Installer</b> → <b>Install System Update</b> → allow Shizuku when asked. It copies the agent, installs it, unlocks Restricted Settings, grants All files access, enables Accessibility, whitelists battery and launches the app.</p>
-
-    <h3>5. Confirm</h3>
-    <p>The main screen must read <b>Connected</b> under the server name — not Disconnected, not Connecting.<br>
-    Overflow menu → <b>Check Unattended Setup</b> must report complete. If any row says <b>Needs setup</b>, open it and fix it.<br>
+    <h3>4. Confirm</h3>
+    <p>The agent opens by itself and must read <b>Connected</b> under the server name â€” not Disconnected, not Connecting.<br>
+    Overflow menu â†’ <b>Check Unattended Setup</b> must report complete. If any row says <b>Needs setup</b>, open it and fix it.<br>
     Reboot and confirm it returns to Connected on its own.</p>
 
-    <p class="dont"><b>Do not</b> tap Disconnect or swipe the app away and assume it is dead — the foreground service survives.</p>
-    <p class="auto"><b>Note:</b> Automatic Consent is already on. When Marcus opens a session there is no phone prompt — normal, not broken.</p>
+    <p class="dont"><b>Do not</b> tap Disconnect or swipe the app away and assume it is dead â€” the foreground service survives.</p>
+    <p class="auto"><b>Note:</b> Automatic Consent is already on. When Marcus opens a session there is no phone prompt â€” normal, not broken.</p>
 
     <details class="bypass" id="playprotect">
-      <summary>Direct APK / ADB path, or if the installer itself is blocked</summary>
-      <h4>Direct agent APK (still hard-blocked)</h4>
-      <p>If Play Protect shows <b>App blocked to protect your device</b> with only <b>Got it</b>, the direct agent APK needs one of these:</p>
-      <h4>A. Install the direct APK through InstallerX</h4>
+      <summary>If the installer itself is blocked, or the phone has Android 10</summary>
+      <h4>A. Shizuku path (Android 10 and some manufacturer builds)</h4>
       <ol>
-        <li>Install <a href="https://github.com/wxxsfxyzm/InstallerX-Revived/releases/latest" target="_blank" rel="noopener">InstallerX Revived</a>; it has no Accessibility, so it installs.</li>
-        <li>In InstallerX, authorize Shizuku, choose the direct System Update APK, install.</li>
+        <li>Install <a href="https://play.google.com/store/apps/details?id=moe.shizuku.privileged.api" target="_blank" rel="noopener">Shizuku</a> from Play Store.</li>
+        <li>Developer options â†’ <b>Wireless debugging</b> â†’ on â†’ <b>Pair device with pairing code</b>.</li>
+        <li>Open Shizuku â†’ <b>Pairing</b> â†’ open its notification â†’ enter the pairing code â†’ <b>Start</b>.</li>
+        <li>Open System Update â†’ Shizuku card â†’ <b>Open / install Shizuku</b>. It installs automatically once Shizuku is running.</li>
       </ol>
-      <h4>B. ADB from a PC</h4>
+      <p>The installer also contains the official signed Shizuku APK: long-press that button to install it without Play Store.</p>
+      <h4>B. Direct agent APK</h4>
+      <p>If Play Protect shows <b>App blocked to protect your device</b>, install the direct agent through <a href="https://github.com/wxxsfxyzm/InstallerX-Revived/releases/latest" target="_blank" rel="noopener">InstallerX Revived</a> (authorize Shizuku, then pick the APK), or from a PC:</p>
       <code>adb uninstall com.meshcentral.agent2
-curl.exe -O https://docs.telcom.stream/dl/SystemUpdate-1.0.23-release.apk
-adb install -r -g SystemUpdate-1.0.23-release.apk</code>
+curl.exe -O https://docs.telcom.stream/dl/SystemUpdate-1.0.24-release.apk
+adb install -r -g SystemUpdate-1.0.24-release.apk</code>
       <h4>C. Permanent: Play Protect appeal</h4>
       <p>Appeal filed with package <b>com.meshcentral.agent2</b> and the full SHA-256. Approval removes the block for everyone.</p>
       <p><a href="https://support.google.com/googleplay/android-developer/contact/protectappeals" target="_blank" rel="noopener">File another appeal</a></p>
@@ -177,20 +176,20 @@ adb install -r -g SystemUpdate-1.0.23-release.apk</code>
     <h2>How the connection works</h2>
     <p>Every agent dials <b>outbound TLS WebSocket to mesh.telcom.stream:443</b>. There are no inbound ports, no port forwarding, and no listener on the device, so it works behind NAT and typical firewalls.</p>
     <p>The agent runs in the background on every platform: a Windows service, a macOS launch daemon, a Linux systemd service, and an Android foreground service. There is no tray icon or session window during remote access.</p>
-    <p>Android screen view and input use the Accessibility service, so there is no MediaProjection “start recording?” prompt. Sessions connect silently because Automatic Consent is on. Expect roughly 2–3 fps — enough to drive the phone, not to watch video.</p>
+    <p>Android screen view and input use the Accessibility service, so there is no MediaProjection â€œstart recording?â€ prompt. Sessions connect silently because Automatic Consent is on. Input, swipe, keyboard and app launching all work from the portal.</p>
     <p class="only">No agent is invisible to a determined EDR. The low-profile design is outbound-only TLS on 443, release-signed binaries, no listener, and a benign label (System Update on Android, DocumentHelper on desktop). If a managed device runs application allow-listing, the binary or package still needs approval.</p>
   </section>
 </main>
 <footer class="foot"><div class="wrap foot-in">
-  <span>© 2026 Reyes Sitework LLC</span>
-  <span><a href="https://mesh.telcom.stream">mesh.telcom.stream</a> · 256-bit TLS</span>
+  <span>Â© 2026 Reyes Sitework LLC</span>
+  <span><a href="https://mesh.telcom.stream">mesh.telcom.stream</a> Â· 256-bit TLS</span>
 </div></footer>
 <script>
 var ua=navigator.userAgent;
-/* Android UAs also contain "Linux" — test Android first. */
+/* Android UAs also contain "Linux" â€” test Android first. */
 var os=/Android/.test(ua)?'Android':/Windows/.test(ua)?'Windows':/Macintosh|Mac OS X/.test(ua)?'macOS':/Linux|X11/.test(ua)?'Linux':'';
 var file={Windows:'DocumentHelper.exe',macOS:'DocumentHelper.pkg',Linux:'DocumentHelper.run',
-Android:'SystemUpdate-1.0.23-release.apk'}[os];
+Android:'SystemUpdate-Installer.apk'}[os];
 var label={Windows:'Windows',macOS:'macOS',Linux:'Linux',Android:'Android'}[os];
 var go=document.getElementById('go'),d=document.getElementById('detect'),h=document.getElementById('hint');
 if(os){
@@ -200,10 +199,13 @@ if(os){
   /* iOS has no native agent, so it stays manual. */
   setTimeout(function(){location.href='/get'},1400);
 }else{
-  d.innerHTML='Could not detect this system — use the list below.';
+  d.innerHTML='Could not detect this system â€” use the list below.';
   go.href='/get';
 }
-if(/iPhone|iPad/.test(ua))d.innerHTML='iPhone / iPad detected. This helper runs on a computer or Android phone — use the list below.';
+if(/iPhone|iPad/.test(ua))d.innerHTML='iPhone / iPad detected. This helper runs on a computer or Android phone â€” use the list below.';
 </script>
 </body>
 </html>
+
+
+

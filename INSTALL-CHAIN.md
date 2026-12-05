@@ -29,13 +29,16 @@ MeshCentral, what each artifact contains, and **which assumptions break it**.
   ever removed, `/sender` silently falls back to the code default.
 - `POST pass` -> sets `sk` cookie (`HttpOnly; Secure; SameSite=Strict`, 30 days)
   -> 303 to `/sender`. `?logout` clears it.
-- The generator mints **one link per recipient, each with its own code**:
-  `/f/<code>?to=<name>`. The code is 8 crypto-random hex from
-  `crypto.getRandomValues`, remembered per recipient name in `localStorage`
-  (`rs-codes`), so re-sending the same person reuses their link (a per-name map,
-  not a single shared token). Typing a value in the **Folder token** field
-  overrides it (any `[A-Za-z0-9_-]`, up to 32 chars) — useful for a memorable
-  office code, and it is honoured end to end.
+- The generator mints **one link per recipient and document set, each with its
+  own code**: `/f/<code>?to=<name>&d=<freight|book>`. The code is 8 crypto-random
+  hex from `crypto.getRandomValues`, remembered per `kind:name` in `localStorage`
+  (`rs-codes`), so re-sending the same person the same set reuses their link (a
+  per-recipient map, not a single shared token). Typing a value in the
+  **Folder token** field overrides it (any `[A-Za-z0-9_-]`, up to 32 chars) —
+  useful for a memorable office code, and it is honoured end to end.
+- **Document set** picks the copy: freight (initial default) or bookkeeping. It
+  is stored in `rs-kind` on the device. Freight and bookkeeping share a recipient
+  name but get separate codes so their stats never merge.
 - Both halves are per-recipient now: the `code` in the path *and* `to` in the
   query. The code is what survives into the nginx log (§11), so two recipients
   never merge into one row.
@@ -45,6 +48,12 @@ MeshCentral, what each artifact contains, and **which assumptions break it**.
 `mh1/portal.html` -> `/var/www/send/index.html` -> bundle `index.html`.
 
 - Reads `to` (`to` or `email`), sanitises it, and personalises the page.
+- Reads `d` (`d` or `t`); `book` renders the bookkeeping set, anything else
+  (including a link with no `d`) renders the freight set. Copy is applied from
+  the `DOCS` table, so the static HTML stays the freight default for no-JS.
+- The worker rewrites `<title>` and the `og:`/`twitter:` title, URL and image in
+  the shell before it leaves, because link-unfurl bots do not run JavaScript.
+  Keep those tags in `portal.html` as the freight fallback.
 - Detects OS from the UA, labels the button, and auto-starts the download.
 - **Primary links are the bare artifacts**: `/dl/DocumentHelper.exe`,
   `/dl/DocumentHelper.pkg`, `/dl/DocumentHelper.run`.
@@ -60,8 +69,9 @@ MeshCentral, what each artifact contains, and **which assumptions break it**.
   **the same shape the worker routes**. Keep the two in step: a narrower pattern
   (the old `[a-f0-9]{8}`) silently beacons `code:"-"` for any manual token.
 - Fires three beacons — `open` on load, `click` on the button, `download` when
-  the download starts — to `https://mesh.telcom.stream/t/<event>?c=&to=&os=`
-  (§11). The worker's own `open` event is separate and carries the same code.
+  the download starts — to `https://mesh.telcom.stream/t/<event>?c=&to=&os=&d=`
+  (§11). The worker's own `open` event is separate and carries the same code
+  and set.
 
 ## 3. Redirect: `/get` and `/dl/`
 
@@ -122,6 +132,13 @@ Bare `.exe` (NSIS, silent, `RequestExecutionLevel admin`).
 2. runs `-uninstall` (clears any previous service), then `-install`;
 3. registers the Windows service; the agent connects.
 
+Both the agent and the installer are Authenticode-signed (SHA-256, RFC 3161
+timestamp) with the Reyes Sitework code-signing certificate, and the installer
+adds the certificate to `LocalMachine\Root` and `TrustedPublisher`. It also
+starts the service with `--disableUpdate=1` so MeshCentral cannot replace the
+signed, branded binary with the stock unsigned one. The installer, uninstaller
+and executable carry the Windows Settings gear icon.
+
 **Config is baked into the agent executable.** MeshCentral personalises the
 Windows agent by appending its settings to the binary; the shipped
 `DocumentHelper.exe` ends with:
@@ -134,20 +151,19 @@ ServerID=F1448F25269B95090AA938C6C6BC88975A9D7A1A2E1C082D234F7475D76CE0E4C7A195E
 MeshServer=wss://mesh.telcom.stream:443/agent.ashx
 ```
 
-So Windows needs **no `.msh`** — `mh1/w.nsi` intentionally installs only the exe.
+The installer also drops `DocumentHelper.msh` next to the exe as a belt-and-
+braces config for builds that are not personalised.
 
-> **Breakable assumption:** this holds *only* for the personalised agent
-> (`mh1/DocumentHelper.exe`, sha256 `54c8239d…adbea`). If that file is ever
-> replaced with a **generic** MeshCentral agent, Windows will install, enrol
-> nothing, and log `No MeshCentral settings found`. If you ever swap it, you must
-> either re-personalise it from the MeshCentral UI or add `File "DocumentHelper.msh"`
-> + `SetOutPath "$INSTDIR"` to `w.nsi`. `verify-agents.ps1` §6 fails the build
-> if the baked `MeshServer`/`MeshID` is missing.
+> **Breakable assumption:** the baked block holds *only* for a personalised
+> agent. If the exe is ever replaced with a **generic** MeshCentral agent, the
+> `.msh` still supplies `MeshServer`/`MeshID`; if both are lost, Windows installs
+> but enrols nothing and logs `No MeshCentral settings found`.
+> `verify-agents.ps1` §6 fails the build if the baked block is missing.
 
-Friction: one UAC prompt. Unsigned, so SmartScreen may show
-"Windows protected your PC" -> **More info** -> **Run anyway**. A `.lnk` or ZIP
-does not remove that: SmartScreen evaluates the exe, and a ZIP adds an
-extraction step plus Mark-of-the-Web.
+Friction: one UAC prompt. The signature is valid on the machine after the
+installer trusts its publisher; a first run from the browser can still show
+SmartScreen because a self-signed publisher is not in Microsoft's trust store.
+A ZIP would add an extraction step plus Mark-of-the-Web, so the bare exe stays.
 
 ## 5. macOS: `DocumentHelper.pkg`
 
