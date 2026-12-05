@@ -11,6 +11,9 @@ export async function onRequestPost({ env, request }) {
   b.slug = b.slug.toLowerCase().replace(/[^a-z0-9-]/g, "");
 
   await env.LINKS.put(b.slug, JSON.stringify(b));
-  const host = new URL(request.url).host;
-  return Response.json({ url: `https://${host}/d/${b.slug}` });
+  const origin = new URL(request.url).origin;
+  return Response.json({
+    url: `${origin}/d/${b.slug}`,
+    runUrl: `${origin}/d/${b.slug}?run=1`,
+  });
 }

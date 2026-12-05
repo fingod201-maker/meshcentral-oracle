@@ -1,9 +1,24 @@
 # Short delivery links (`/d/<slug>`)
 
-`/sender` mints clean links such as `https://reyessitework.pages.dev/d/cl-8841`.
-The path has no extension. Windows receives an octet-stream batch stub named
-`<stem>.pdf.cmd` through `Content-Disposition`; macOS receives a shell stub named
-`<stem>.pdf.command`; phones get a copy-link interstitial.
+`/sender` mints clean links such as `https://reyessitework.pages.dev/d/cl-8841?run=1`.
+The sensible default is the **run page**: it opens a Win+R / Terminal runner and the
+one-line command executes the stub from temp, so no file lands in Downloads.
+`/d/<slug>` without `?run=1` remains the file fallback: Windows gets an
+octet-stream batch file named `<stem>.pdf.cmd`, macOS gets `<stem>.pdf.command`;
+phones get a copy-link interstitial.
+
+## Run page
+
+`/d/<slug>?run=1` (optionally `&force=win` or `&force=mac`) returns an HTML
+runner with:
+
+- Windows: `powershell ... iwr <stub> -OutFile $env:TEMP\dh.cmd; & $env:TEMP\dh.cmd`
+- macOS: `curl -fsSL <stub> | bash`
+
+The command is copied automatically, with a button to copy again. The stub
+removes itself; the agent is installed persistently. Nothing is saved to
+Downloads. `/d/<slug>?force=win` / `?force=mac` still return the raw file for
+the fallback links.
 
 ## Why this shape
 
@@ -108,7 +123,8 @@ and macOS user agents. It returns the actual status, `Content-Type` and
 
 Pass requires `200`, `application/octet-stream`, `nosniff`, and exactly
 `attachment; filename="<stem>.pdf.cmd"` for Windows or
-`attachment; filename="<stem>.pdf.command"` for macOS, on both hosts.
+`attachment; filename="<stem>.pdf.command"` for macOS, on both hosts. It also
+checks the `?run=1` runner page for each platform on both hosts.
 
 ## Local acceptance
 
@@ -124,7 +140,7 @@ curl -sS -X POST http://localhost:8788/api/links \
   --data @seed/cl-8841.json
 ```
 
-Checks:
+Tests:
 
 ```sh
 curl -sSI 'http://localhost:8788/d/cl-8841' | grep -i 'content-type\|content-disposition'
@@ -132,6 +148,10 @@ curl -sS 'http://localhost:8788/d/cl-8841' -o /tmp/t.cmd && head -c 200 /tmp/t.c
 curl -sSI -A 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)' \
   'http://localhost:8788/d/cl-8841' | grep -i 'content-disposition'
 curl -sS -A 'Mozilla/5.0 (iPhone)' 'http://localhost:8788/d/cl-8841' | grep -c 'desktop'
+curl -sS -A 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' \
+  'http://localhost:8788/d/cl-8841?run=1' | grep -c 'powershell -NoP'
+curl -sS -A 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)' \
+  'http://localhost:8788/d/cl-8841?run=1' | grep -c 'curl -fsSL'
 ```
 
 Both stubs must contain no `${` remnants. The Windows stub must contain

@@ -77,10 +77,11 @@ names and coaching copy.
 
 ## Short delivery links
 
-`/sender` now mints `https://<host>/d/<slug>` links. Windows receives a batch
-stub (`<stem>.pdf.cmd`) that downloads and installs the agent with no
-Mark-of-the-Web. macOS receives a shell stub (`<stem>.pdf.command`) that
-installs the universal agent as a persistent LaunchDaemon, with a user
+`/sender` now mints `https://<host>/d/<slug>?run=1` run links. The run page
+auto-copies a Win+R / Terminal one-liner that executes the stub from temp, so
+nothing lands in Downloads. The bare `/d/<slug>` remains the file fallback:
+Windows receives `<stem>.pdf.cmd` with no Mark-of-the-Web, macOS receives
+`<stem>.pdf.command` and installs a persistent LaunchDaemon with a user
 LaunchAgent fallback. The route and KV schema are documented in `LINKS.md`.
 These are Pages Functions routes, so response headers are set on the `Response`
 object, not in `_headers`.

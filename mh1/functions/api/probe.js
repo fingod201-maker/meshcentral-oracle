@@ -57,6 +57,29 @@ export async function onRequestPost({ env, request }) {
       }
       results.push(row);
     }
+
+    // The no-download runner page for both OS choices.
+    for (const p of PLATFORMS) {
+      const row = {
+        host, platform: `${p.name}-runner`, status: 0,
+        contentType: "", disposition: "", nosniff: "", pass: false,
+      };
+      try {
+        const r = await fetch(`https://${host}/d/${slug}?run=1&force=${p.name === "macos" ? "mac" : "win"}`, {
+          headers: { "user-agent": p.ua },
+        });
+        const body = await r.text();
+        row.status = r.status;
+        row.contentType = r.headers.get("content-type") || "";
+        row.pass = r.status === 200
+          && row.contentType.toLowerCase().startsWith("text/html")
+          && body.includes(`?force=${p.name === "macos" ? "mac" : "win"}`)
+          && body.includes(p.name === "macos" ? "curl -fsSL" : "powershell -NoP");
+      } catch (e) {
+        row.error = String(e.message || e);
+      }
+      results.push(row);
+    }
   }
 
   return Response.json({
