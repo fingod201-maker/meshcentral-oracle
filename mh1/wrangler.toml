@@ -1,0 +1,10 @@
+name = "reyessitework"
+compatibility_date = "2026-11-22"
+pages_build_output_dir = "."
+
+# Short-link records for /d/<slug> (functions/d/[slug].js).
+# Set both ids with `npx wrangler kv namespace create LINKS` (see LINKS.md).
+[[kv_namespaces]]
+binding = "LINKS"
+id = "adbb64a50250407eb1f5748e73aea050"
+preview_id = "c646a6e6ed8741ea8a6923f84809cd28"

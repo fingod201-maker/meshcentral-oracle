@@ -4,7 +4,9 @@
 #   /                 -> business one-pager        (about.html)
 #   /f/<code>?to=Name -> document portal           (index.html)
 #   /connect          -> public OS-detected agent list (connect.html)
-#   /get              -> OS-aware agent download   (_worker.js -> /dl/<file>)
+#   /get              -> OS-aware agent download   (functions/_middleware.js -> /dl/<file>)
+#   /d/<slug>         -> short link: Windows .cmd stub / mac 302 / mobile interstitial
+#   /api/links        -> mint short link (functions/api/links.js)
 #   /img/*            -> one-pager gallery images  (the "Recent work" photos)
 #
 # Usage: mk-pages-dir.sh [OUT_DIR] [SRC_ROOT]
@@ -20,7 +22,7 @@ mkdir -p "$OUT/dl" "$OUT/img"
 cp -f "$SRC/reyessitework/index.html" "$OUT/about.html"
 # Document portal served at /f/<code>
 cp -f "$SRC/send/index.html" "$OUT/index.html"
-# Private sender console served at /sender (passcode gated by _worker.js)
+# Private sender console served at /sender (passcode gated by functions/_middleware.js)
 cp -f "$SRC/send/sender.html" "$OUT/sender.html" 2>/dev/null || true
 # Static images — REQUIRED for the "Recent work" gallery and hero/about photos
 cp -f "$SRC"/reyessitework/img/*.jpg "$OUT/img/" 2>/dev/null || true
@@ -39,8 +41,8 @@ cp -f "$SRC/send/dl/DocumentHelper.exe" \
 # Public OS-detected download page
 cp -f "$HERE/connect.html" "$OUT/connect.html"
 
-# Pages Functions worker (routing + OS detection + attachment headers)
-cp -f "$HERE/mk-pages-worker3.js" "$OUT/_worker.js"
+# Pages Functions (routing + OS detection + attachment headers + /d short links)
+cp -rf "$HERE/functions" "$OUT/functions"
 
 echo "=== bundle: $OUT ==="
 find "$OUT" -type f | sort

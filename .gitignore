@@ -23,3 +23,6 @@ Thumbs.db
 mh1/build/
 mh1/DocumentHelper.exe.out.exe
 
+# Wrangler local state
+mh1/.wrangler/
+

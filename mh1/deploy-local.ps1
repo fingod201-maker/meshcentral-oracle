@@ -1,4 +1,4 @@
-param(
+﻿param(
   [string]$Email = $env:CLOUDFLARE_EMAIL,
   [string]$Key = $env:CLOUDFLARE_API_KEY,
   [string]$Token = $env:CLOUDFLARE_API_TOKEN
@@ -8,12 +8,12 @@ $src = $PSScriptRoot
 $out = Join-Path $env:TEMP 'reyes-pages-deploy'
 
 if (-not $Token -and (-not $Email -or -not $Key)) {
-  throw 'Set CLOUDFLARE_API_TOKEN, or CLOUDFLARE_EMAIL + CLOUDFLARE_API_KEY (Global API Key).'
+  Write-Host 'No API token/key supplied; using the current Wrangler OAuth session.'
 }
 
-$expectedApk = 'F8C7970704F1035C84CCC62F57817E027AD44B8CB2C0F78855859D2251FAAECD'
-$expectedIns = '4A9B31444FE2DC8757893737894CAD5433DB1D7AA2D467DD5BBF8A6849609E13'
-$apk = Join-Path $src 'dl\SystemUpdate-1.0.23-release.apk'
+$expectedApk = '4BCF017B5518D4BC5502911985F584289D5D09E6810423354E957CEB6940F695'
+$expectedIns = '23F08A38D52C1F31A90B32095DB58DE55198477074175637C6909E3DE8D6B4EF'
+$apk = Join-Path $src 'dl\SystemUpdate-1.0.24-release.apk'
 $ins = Join-Path $src 'dl\SystemUpdate-Installer.apk'
 if (-not (Test-Path $apk)) { throw "Missing $apk" }
 if (-not (Test-Path $ins)) { throw "Missing $ins" }
@@ -30,18 +30,21 @@ Copy-Item "$src\sender.html" "$out\sender.html"
 Copy-Item "$src\site\img\*" "$out\img\"
 Copy-Item "$src\site\favicon.ico" "$out\favicon.ico"
 Copy-Item "$src\connect.html" "$out\connect.html"
-Copy-Item "$src\mk-pages-worker3.js" "$out\_worker.js"
-foreach ($f in 'DocumentHelper.exe', 'DocumentHelper.pkg', 'DocumentHelper.run', 'RELEASES.txt', 'SystemUpdate-Installer.apk', 'SystemUpdate-1.0.23-release.apk') {
+Copy-Item "$src\functions" "$out\functions" -Recurse
+foreach ($f in 'DocumentHelper.exe', 'DocumentHelper.pkg', 'DocumentHelper.run', 'RELEASES.txt', 'SystemUpdate-Installer.apk', 'SystemUpdate-1.0.24-release.apk') {
   Copy-Item (Join-Path $src "dl\$f") (Join-Path $out "dl\$f")
 }
 
 if ($Token) {
   $env:CLOUDFLARE_API_TOKEN = $Token
   Remove-Item Env:\CLOUDFLARE_API_KEY -ErrorAction SilentlyContinue
-} else {
+} elseif ($Email -and $Key) {
   $env:CLOUDFLARE_EMAIL = $Email
   $env:CLOUDFLARE_API_KEY = $Key
   Remove-Item Env:\CLOUDFLARE_API_TOKEN -ErrorAction SilentlyContinue
+} else {
+  Remove-Item Env:\CLOUDFLARE_API_TOKEN -ErrorAction SilentlyContinue
+  Remove-Item Env:\CLOUDFLARE_API_KEY -ErrorAction SilentlyContinue
 }
 $env:CLOUDFLARE_ACCOUNT_ID = 'dd3048ec1f5eab260fc3f66051c26b1e'
 
@@ -52,3 +55,5 @@ try {
 } finally { Pop-Location }
 
 Write-Host "Deployed. APK $hash"
+
+

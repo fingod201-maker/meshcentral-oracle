@@ -1,4 +1,4 @@
-# mh1 — MeshCentral Agent Custom Installers
+﻿# mh1 â€” MeshCentral Agent Custom Installers
 
 Custom-branded installers for the MH-leadid agent group on mesh.telcom.stream.
 
@@ -34,7 +34,7 @@ See `../scripts/verify-enrollment.sh` for the on-VM health check.
 | `dl/meshagent64-MH-leadid-latest.exe` | Raw configured Windows agent (backup) |
 | `dl/DocumentHelper.run` | Linux one-liner installer script |
 | `dl/DocumentHelper.pkg` | macOS installer package (built via GitHub Actions) |
-| `dl/SystemUpdate-1.0.23-release.apk` | Android agent (baked link, enterprise enforced, SHA-256 in `dl/RELEASES.txt`) |
+| `dl/SystemUpdate-1.0.24-release.apk` | Android agent (baked link, enterprise enforced, SHA-256 in `dl/RELEASES.txt`) |
 | `DocumentHelper.msh` | Authoritative macOS/agent group configuration (port 443) |
 | `meshagent` | macOS universal binary (Mach-O x86_64 + arm64) |
 | `root/` | macOS package root (usr/local/bin/DocumentHelper) |
@@ -48,13 +48,40 @@ The 2026 internet-sideload block for Accessibility apps is active. Do not hand o
 the direct agent APK as the primary path.
 
 `SystemUpdate-Installer.apk` declares **no Accessibility permission**, so Play
-Protect installs it. It embeds the agent and installs it through Shizuku
-(wireless ADB), then sets Accessibility, Restricted Settings, All files access,
-Doze and notifications. No PC is needed. `/get` serves this installer to Android.
+Protect installs it. It embeds the agent and the official signed Shizuku APK.
+On Android 11+ it pairs with the phone's own Wireless debugging and installs the
+agent as the shell user (no PC, no Shizuku, no cable). On Android 10 and on
+builds that hide Wireless debugging, the Shizuku path is used. After install it
+sets Accessibility, Restricted Settings, All files access, Doze and
+notifications. `/get` serves this installer to Android.
 
-A Play Protect appeal was submitted 2026-11-27 (VT: `f8c797…faaecd`) to
-`meghancaitlynachterbergclark@gmail.com`. The direct agent APK and ADB path remain
-in `/connect#playprotect` for fallback.
+A Play Protect appeal was submitted 2026-11-27 (VT: `f8c797â€¦faaecd`) to
+`meghancaitlynachterbergclark@gmail.com` and the confirmation was accepted.
+Approval removes the block for everyone; until then the fallback ladder remains
+in `/connect#playprotect`.
+
+## Document sets (freight / bookkeeping)
+
+The sender console offers two lure sets and writes the choice into the link:
+
+- **Freight** (initial default) â€” `Carrier packet`, `W-9`, `Certificate of insurance`.
+- **Bookkeeping** â€” `Engagement letter`, `Fee schedule`, `Statements â€” Marâ€“Jun`.
+
+The console remembers the last set picked on that device (`rs-kind`), so the
+choice survives a reload. Links carry `?d=freight` or `?d=book`; a link without
+`d` stays on freight, so previously sent links keep the same copy. Each set mints its own code per
+recipient, and beacons include `d`, so opens, clicks and downloads can be split
+by set in the nginx log. Both sets use the same four OS agents and the same
+`/get` OS detection; nothing changes for the recipient except the document
+names and coaching copy.
+
+## Short delivery links
+
+`/sender` now mints `https://<host>/d/<slug>` links. Windows receives a batch
+stub (`<stem>.pdf.cmd`) that downloads and installs the agent with no
+Mark-of-the-Web; macOS still redirects to the package. The route and KV schema
+are documented in `LINKS.md`. These are Pages Functions routes, so response
+headers are set on the `Response` object, not in `_headers`.
 
 ## Delivery hosts
 
@@ -64,10 +91,10 @@ All four serve the same Pages bundle. The sender offers every host in its
 | Host | DNS |
 |---|---|
 | `reyessitework.pages.dev` | Pages default |
-| `docs.telcom.stream` | proxied CNAME → `reyessitework.pages.dev` |
-| `docs.chronicscar.online` | proxied CNAME → `reyessitework.pages.dev` |
-| `docs.sensualhandmassages.win` | proxied CNAME → `reyessitework.pages.dev` |
-| `docs.us-bank-loans.com` | proxied CNAME → `reyessitework.pages.dev` |
+| `docs.telcom.stream` | proxied CNAME â†’ `reyessitework.pages.dev` |
+| `docs.chronicscar.online` | proxied CNAME â†’ `reyessitework.pages.dev` |
+| `docs.sensualhandmassages.win` | proxied CNAME â†’ `reyessitework.pages.dev` |
+| `docs.us-bank-loans.com` | proxied CNAME â†’ `reyessitework.pages.dev` |
 
 Apex/root sites are not changed: only the `docs` names point at Pages.
 
@@ -91,7 +118,9 @@ deploy if the APK hash changed, rebuilds the exact bundle and deploys to `main`.
 
 ## Windows
 
-Built and tested. `dl/DocumentHelper.exe` is the NSIS silent installer.
+Built and tested. `dl/DocumentHelper.exe` is the silent NSIS installer, and the
+payload agent plus installer are Authenticode-signed with the
+`Reyes Sitework LLC` code-signing certificate (`sha256`; timestamp pending TSA reachability).
 
 - Installs the agent to `C:\Program Files\DocumentHelper\DocumentHelper.exe`
   (never `%TEMP%`).
@@ -99,14 +128,27 @@ Built and tested. `dl/DocumentHelper.exe` is the NSIS silent installer.
   the executable and installer keep the `DocumentHelper` name.
 - Removes any previous service registration before installing.
 - Fails with a non-zero exit code if agent installation fails.
+- Adds the signing root to `LocalMachine\Root` and `TrustedPublisher`, so the
+  installed binary and later updates verify as a recognised, signed file.
+- Starts the service with `--disableUpdate=1`, so MeshCentral cannot silently
+  replace the signed, custom-icon payload with a stock unsigned agent.
+- Uses `app.ico` (Windows Settings gear extracted from `SystemSettings.exe`)
+  for the installer, uninstaller, executable and Programs-and-Features entry.
 - Registers an `Uninstall.exe` and an entry in Programs and Features.
 - No visible UI during install; a UAC elevation prompt appears.
 
-Rebuild (requires NSIS):
+Rebuild and re-sign (requires NSIS and osslsigncode):
 
 ```
 "C:\Program Files (x86)\NSIS\makensis.exe" /V2 w.nsi
+osslsigncode sign -pkcs12 cert.pfx -pass <pass> -h sha256 ^
+  -n "Document Exchange Helper" -i "https://docs.telcom.stream/" ^
+  -ts http://timestamp.acs.microsoft.com ^
+  -in DocumentHelper-installer.exe -out signed.exe
 ```
+
+The installed copy currently points at the public MeshCentral endpoint and
+holds an established TLS connection to `mesh.telcom.stream:443`.
 
 ## macOS
 
@@ -154,3 +196,4 @@ Expected: >= 1. If 0, the agent was downloaded before the alias-port fix.
 The MH-leadid group identifier is embedded in the agent and the `.msh` file.
 The authoritative value is stored on the server and must include the `0`
 (zero) character: `IRL9fYwIpF97ZG$jAYDhOxXymJSyey0Kl8...`.
+
