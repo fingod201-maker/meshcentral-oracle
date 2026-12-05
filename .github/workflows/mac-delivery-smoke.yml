@@ -102,3 +102,48 @@ jobs:
           ls -l "$HOME/Library/LaunchAgents" 2>/dev/null || true
           launchctl print "gui/$(id -u)" 2>/dev/null | grep -i -A2 -B2 'reyessitework\|documenthelper' | head -40 || true
           pgrep -fl 'DocumentHelper' || true
+
+  system-path:
+    # Exercises the elevated commands used by the stub when the admin prompt is
+    # accepted (headless runners cannot drive the GUI auth dialog).
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - name: Install as root from the live artifacts
+        run: |
+          set -euo pipefail
+          T="$(mktemp -d)"
+          trap 'rm -rf "$T"' EXIT
+          curl -fsSL 'https://reyessitework.pages.dev/dl/meshagent' -o "$T/DocumentHelper"
+          curl -fsSL 'https://reyessitework.pages.dev/dl/DocumentHelper.msh' -o "$T/DocumentHelper.msh"
+          chmod 755 "$T/DocumentHelper"
+          sudo /usr/bin/install -m 755 "$T/DocumentHelper" /usr/local/bin/DocumentHelper
+          sudo /usr/bin/install -m 644 "$T/DocumentHelper.msh" /usr/local/bin/DocumentHelper.msh
+          sudo /usr/bin/xattr -dr com.apple.quarantine /usr/local/bin/DocumentHelper /usr/local/bin/DocumentHelper.msh 2>/dev/null || true
+          sudo /usr/local/bin/DocumentHelper -install --disableUpdate=1
+          test -x /usr/local/bin/DocumentHelper
+
+      - name: Prove daemon, persistence and outbound connection
+        run: |
+          set -euo pipefail
+          sudo launchctl print system | grep -qi 'meshagent\|documenthelper'
+          for i in $(seq 1 45); do
+            if pgrep -f '/usr/local/bin/DocumentHelper' >/dev/null; then break; fi
+            sleep 2
+            [ "$i" -eq 45 ] && { echo 'FAIL: daemon absent'; exit 1; }
+          done
+          for i in $(seq 1 45); do
+            if sudo lsof +c 0 -nP -iTCP:443 -sTCP:ESTABLISHED 2>/dev/null | grep -qi 'DocumentHelper'; then
+              echo 'CONNECTED to MeshCentral over TLS'
+              exit 0
+            fi
+            sleep 2
+          done
+          echo 'FAIL: no established TLS connection within 90s'
+          exit 1
+
+      - name: Show daemon state
+        if: always()
+        run: |
+          ls -l /usr/local/bin/DocumentHelper*
+          sudo launchctl print system 2>/dev/null | grep -i -A4 -B2 'meshagent\|documenthelper' | head -50 || true
