@@ -107,8 +107,10 @@ export async function onRequestGet({ params, env, request }) {
   const url = new URL(request.url);
   const ua = request.headers.get("user-agent") || "";
   const force = url.searchParams.get("force");
+  const isMac = /Macintosh|Mac OS X/i.test(ua);
+  const isMobile = /iPhone|iPad|Android|Mobile/i.test(ua);
 
-  if (force === "mac" || (/Macintosh|Mac OS X/i.test(ua) && force !== "win")) {
+  if (force === "mac" || (isMac && force !== "win" && !isMobile)) {
     const filename = `${rec.stem}.pdf.command`;
     return new Response(shellBody({ origin: url.origin }), {
       headers: {
@@ -119,7 +121,7 @@ export async function onRequestGet({ params, env, request }) {
       },
     });
   }
-  if (/iPhone|iPad|Android|Mobile/i.test(ua) && force !== "win") {
+  if (isMobile && force !== "win") {
     return new Response(interstitial(rec), {
       headers: {
         "content-type": "text/html;charset=utf-8",

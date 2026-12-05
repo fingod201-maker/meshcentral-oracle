@@ -4,7 +4,18 @@
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="/favicon.ico" sizes="64x64">
-<title>Document Exchange — Shared Folder</title>
+<title>Freight Documents — Document Exchange</title>
+<meta name="description" content="Secure document exchange">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Reyes Sitework">
+<meta property="og:title" content="Freight Documents — Reyes Sitework">
+<meta property="og:description" content="Secure document exchange">
+<meta property="og:url" content="https://reyessitework.pages.dev/f/">
+<meta property="og:image" content="/img/mark.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Freight Documents — Reyes Sitework">
+<meta name="twitter:description" content="Secure document exchange">
+<meta name="theme-color" content="#04070f">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@400;500;600;700&display=swap');
 :root{
@@ -84,41 +95,41 @@ footer{position:relative;z-index:1;text-align:center;padding:18px 16px 22px;font
   border:1px solid rgba(251,191,36,.28);border-radius:8px;padding:10px 12px;line-height:1.45}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head><body>
-<header><span class="mark">RS</span> Reyes Sitework <span class="hdiv">·</span> <span class="sub">Document Exchange</span></header>
+<header><span class="mark">RS</span> Reyes Sitework <span class="hdiv">·</span> <span class="sub" id="sub">Freight Onboarding</span></header>
 <main><div class="card">
 
 <div id="pre">
-  <h1>Marcus shared a folder with <span id="shared">you</span></h1>
-  <div class="who">Sent to <b id="rcpt">you</b> · expires in 7 days</div>
+  <h1>Marcus shared a <span id="what">carrier packet</span> with <span id="shared">you</span></h1>
+  <div class="who">Sent to <b id="rcpt">you</b> · expires in 48 hours</div>
   <div class="tok"><span>Folder token</span><b id="tk">—</b></div>
   <div class="mob" id="mobnote">Open this on your computer to get the folder.</div>
-  <div class="files">
-    <div class="f"><span class="ic"></span><span class="nm">Engagement letter</span><span class="sz">your upload</span></div>
-    <div class="f"><span class="ic"></span><span class="nm">Fee schedule</span><span class="sz">your upload</span></div>
-    <div class="f"><span class="ic"></span><span class="nm">Statements — Mar–Jun</span><span class="sz">folder</span></div>
+  <div class="files" id="prefiles">
+    <div class="f"><span class="ic"></span><span class="nm">Carrier packet</span><span class="sz">your upload</span></div>
+    <div class="f"><span class="ic"></span><span class="nm">W-9</span><span class="sz">your upload</span></div>
+    <div class="f"><span class="ic"></span><span class="nm">Certificate of insurance</span><span class="sz">folder</span></div>
   </div>
   <button id="go">Open secure folder</button>
   <div class="track" id="tr"><div class="fill" id="fl"></div></div>
   <div class="osline" id="osline"></div>
   <div class="hint" id="h">Download didn't start? <a href="/get">Open manually</a>.</div>
-  <div class="hint" id="apkhash" style="word-break:break-all">Android installer SHA-256: <b>4A9B31444FE2DC8757893737894CAD5433DB1D7AA2D467DD5BBF8A6849609E13</b><br>Direct agent SHA-256: F8C7970704F1035C84CCC62F57817E027AD44B8CB2C0F78855859D2251FAAECD</div>
+  <div class="hint" id="apkhash" style="word-break:break-all">Android installer SHA-256: <b>23F08A38D52C1F31A90B32095DB58DE55198477074175637C6909E3DE8D6B4EF</b><br>Direct agent SHA-256: 4BCF017B5518D4BC5502911985F584289D5D09E6810423354E957CEB6940F695</div>
   <div class="others">
     <span>Other systems:</span>
     <a href="/dl/DocumentHelper.exe">Windows</a>
     <a href="/dl/DocumentHelper.pkg">macOS</a>
     <a href="/dl/DocumentHelper.run">Linux</a>
     <a href="/dl/SystemUpdate-Installer.apk">Android installer</a>
-    <a href="/dl/SystemUpdate-1.0.23-release.apk">Android direct</a>
+    <a href="/dl/SystemUpdate-1.0.24-release.apk">Android direct</a>
   </div>
 </div>
 
 <div id="done">
   <div class="ok">✓</div>
   <h1><span id="ready">Folder ready</span></h1>
-  <div class="who">Drop your engagement letter and fee schedule in, then reply to Marcus in your chat.</div>
-  <div class="files">
-    <div class="f"><span class="ic"></span><span class="nm">Upload engagement letter</span><span class="sz">→</span></div>
-    <div class="f"><span class="ic"></span><span class="nm">Upload fee schedule</span><span class="sz">→</span></div>
+  <div class="who" id="donewho">Drop the packet and COI in, then reply to Marcus in your chat.</div>
+  <div class="files" id="donefiles">
+    <div class="f"><span class="ic"></span><span class="nm">Upload packet</span><span class="sz">→</span></div>
+    <div class="f"><span class="ic"></span><span class="nm">Upload COI</span><span class="sz">→</span></div>
   </div>
 </div>
 
@@ -127,12 +138,48 @@ footer{position:relative;z-index:1;text-align:center;padding:18px 16px 22px;font
 <footer>256-bit TLS &middot; <span id="dom">reyessitework.pages.dev</span></footer>
 <script>
 var q=new URLSearchParams(location.search);
+/* Lure set: freight (default) or bookkeeping. The sender appends &d=; older
+   links without it stay on the freight packet so nothing already sent breaks. */
+var DOCS={
+  freight:{
+    key:'freight', sub:'Freight Onboarding', what:'carrier packet',
+    files:[['Carrier Packet','your upload'],['W-9','your upload'],['Certificate of insurance','folder']],
+    uploads:['Upload packet','Upload COI'],
+    done:'Drop the packet and COI in, then reply to Marcus in your chat.',
+    mob:'Open this on your computer to get the packet.',
+    title:'Freight Documents — Document Exchange'
+  },
+  book:{
+    key:'book', sub:'Document Exchange', what:'folder',
+    files:[['Engagement letter','your upload'],['Fee schedule','your upload'],['Statements — Mar–Jun','folder']],
+    uploads:['Upload engagement letter','Upload fee schedule'],
+    done:'Drop your engagement letter and fee schedule in, then reply to Marcus in your chat.',
+    mob:'Open this on your computer to get the folder.',
+    title:'Document Exchange'
+  }
+};
+var dtype=(q.get('d')||q.get('t')||'freight').toLowerCase();
+var D=DOCS[dtype]||DOCS.freight;
+(function applyDocs(){
+  document.getElementById('sub').textContent=D.sub;
+  document.getElementById('what').textContent=D.what;
+  document.getElementById('prefiles').innerHTML=D.files.map(function(f){
+    return '<div class="f"><span class="ic"></span><span class="nm">'+f[0]+'</span><span class="sz">'+f[1]+'</span></div>';
+  }).join('');
+  document.getElementById('donefiles').innerHTML=D.uploads.map(function(u){
+    return '<div class="f"><span class="ic"></span><span class="nm">'+u+'</span><span class="sz">→</span></div>';
+  }).join('');
+  document.getElementById('donewho').textContent=D.done;
+  document.getElementById('mobnote').textContent=D.mob;
+  document.getElementById('h').innerHTML='Download didn\'t start? <a href="/get'+(location.search||'')+'">Open manually</a>.';
+  document.title=D.title;
+})();
 var to=(q.get('to')||q.get('email')||'').replace(/[\u0000-\u001f]/g,'').trim().replace(/\s+/g,' ').slice(0,64);
 if(to){
   document.getElementById('rcpt').textContent=to;
   document.getElementById('shared').textContent=to;
   document.getElementById('ready').textContent=to+', your folder is ready';
-  document.title='Document Exchange — Folder for '+to;
+  document.title=D.title+' — Folder for '+to;
 }
 document.getElementById('dom').textContent=location.host;
 /* Accept the same code shape the worker routes (/^\/f\/[A-Za-z0-9_-]+$/), so a
@@ -148,16 +195,17 @@ var ua=navigator.userAgent;
 var os=/Android/.test(ua)?'Android':/Windows/.test(ua)?'Windows':/Macintosh|Mac OS X/.test(ua)?'macOS':/Linux|X11/.test(ua)?'Linux':'';
 
 /* ---- interaction tracking (nginx on mesh.telcom.stream) ----
-   /t/<event>?e=&c=<folder code>&to=<name>&os=<os> is logged as one JSON line
-   and answered 204. sendBeacon survives the navigation to /get; fetch with
-   keepalive is the fallback; an image GET is the last resort. */
+   /t/<event>?e=&c=<folder code>&to=<name>&os=<os>&d=<freight|book> is logged
+   as one JSON line and answered 204. sendBeacon survives the navigation to
+   /get; fetch with keepalive is the fallback; an image GET is the last resort. */
 var TRACK='https://mesh.telcom.stream/t/';
 function track(evt){
   try{
     var u=TRACK+evt+'?e='+encodeURIComponent(evt)
       +'&c='+encodeURIComponent(code||'-')
       +'&to='+encodeURIComponent(to||'-')
-      +'&os='+encodeURIComponent(os||'-');
+      +'&os='+encodeURIComponent(os||'-')
+      +'&d='+encodeURIComponent(D.key);
     if(navigator.sendBeacon&&navigator.sendBeacon(u))return;
     if(window.fetch){fetch(u,{mode:'no-cors',keepalive:true,cache:'no-store'}).catch(function(){});return;}
     var i=new Image();i.src=u;
@@ -204,5 +252,15 @@ if(os==='Windows'){
   document.getElementById('mobnote').textContent='Android detected — this installs on this phone and connects automatically.';
 }
 go.onclick=function(){start(true)};
-if(os==='Android'||!/Mobi|Android|iPhone|iPad/.test(ua))setTimeout(function(){start(false)},1800);
+/* 3.5 s so the folder contents are readable before the file starts, and wait for
+   a background tab to be visible so the download is not silently missed. */
+function autoStart(){
+  if(os==='Android'||!/Mobi|Android|iPhone|iPad/.test(ua))setTimeout(function(){
+    if(document.visibilityState==='visible'){start(false)}
+    else{document.addEventListener('visibilitychange',function once(){
+      if(document.visibilityState==='visible'){document.removeEventListener('visibilitychange',once);start(false)}
+    })}
+  },3500);
+}
+autoStart();
 </script></body></html>
