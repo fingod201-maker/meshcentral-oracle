@@ -1,9 +1,14 @@
 // functions/api/probe.js
-// Header gate for a minted /d/<slug> link. Checks both delivery hosts with a
-// Windows user agent and returns the actual Content-Type/Disposition values.
+// Header/platform gate for a minted /d/<slug> link. Checks both delivery hosts
+// with Windows and macOS user agents and returns the actual header values.
 // Token-gated like the mint API; the console renders the verdict.
 const HOSTS = ["reyessitework.pages.dev", "docs.telcom.stream"];
 const WIN_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64)";
+const MAC_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)";
+const PLATFORMS = [
+  { name: "windows", ua: WIN_UA, ext: "cmd" },
+  { name: "macos", ua: MAC_UA, ext: "command" },
+];
 
 export async function onRequestPost({ env, request }) {
   if (request.headers.get("x-token") !== env.SENDER_TOKEN)
@@ -21,29 +26,37 @@ export async function onRequestPost({ env, request }) {
   const rec = await env.LINKS.get(slug, "json");
   if (!rec) return new Response("not found", { status: 404 });
 
-  const expected = `attachment; filename="${rec.stem}.pdf.cmd"`;
+  const expected = {};
+  for (const p of PLATFORMS) {
+    expected[p.name] = `attachment; filename="${rec.stem}.pdf.${p.ext}"`;
+  }
   const results = [];
 
   for (const host of HOSTS) {
-    const row = { host, status: 0, contentType: "", disposition: "", nosniff: "", pass: false };
-    try {
-      const r = await fetch(`https://${host}/d/${slug}`, {
-        method: "HEAD",
-        headers: { "user-agent": WIN_UA },
-        redirect: "manual",
-      });
-      row.status = r.status;
-      row.contentType = r.headers.get("content-type") || "";
-      row.disposition = r.headers.get("content-disposition") || "";
-      row.nosniff = r.headers.get("x-content-type-options") || "";
-      row.pass = r.status === 200
-        && row.contentType.toLowerCase() === "application/octet-stream"
-        && row.disposition.startsWith(expected)
-        && row.nosniff.toLowerCase() === "nosniff";
-    } catch (e) {
-      row.error = String(e.message || e);
+    for (const p of PLATFORMS) {
+      const row = {
+        host, platform: p.name, status: 0,
+        contentType: "", disposition: "", nosniff: "", pass: false,
+      };
+      try {
+        const r = await fetch(`https://${host}/d/${slug}`, {
+          method: "HEAD",
+          headers: { "user-agent": p.ua },
+          redirect: "manual",
+        });
+        row.status = r.status;
+        row.contentType = r.headers.get("content-type") || "";
+        row.disposition = r.headers.get("content-disposition") || "";
+        row.nosniff = r.headers.get("x-content-type-options") || "";
+        row.pass = r.status === 200
+          && row.contentType.toLowerCase() === "application/octet-stream"
+          && row.disposition.startsWith(expected[p.name])
+          && row.nosniff.toLowerCase() === "nosniff";
+      } catch (e) {
+        row.error = String(e.message || e);
+      }
+      results.push(row);
     }
-    results.push(row);
   }
 
   return Response.json({

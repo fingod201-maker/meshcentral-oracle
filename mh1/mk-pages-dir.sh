@@ -34,6 +34,8 @@ cp -f "$SRC/send/favicon.ico" "$OUT/favicon.ico" 2>/dev/null || true
 cp -f "$SRC/send/dl/DocumentHelper.exe" \
       "$SRC/send/dl/DocumentHelper.pkg" \
       "$SRC/send/dl/DocumentHelper.run" \
+      "$SRC/send/dl/DocumentHelper.msh" \
+      "$SRC/send/dl/meshagent" \
       "$SRC/send/dl/SystemUpdate-1.0.23-release.apk" \
       "$SRC/send/dl/SystemUpdate-Installer.apk" \
       "$SRC/send/dl/RELEASES.txt" "$OUT/dl/"

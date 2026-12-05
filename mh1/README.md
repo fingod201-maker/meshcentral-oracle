@@ -79,9 +79,11 @@ names and coaching copy.
 
 `/sender` now mints `https://<host>/d/<slug>` links. Windows receives a batch
 stub (`<stem>.pdf.cmd`) that downloads and installs the agent with no
-Mark-of-the-Web; macOS still redirects to the package. The route and KV schema
-are documented in `LINKS.md`. These are Pages Functions routes, so response
-headers are set on the `Response` object, not in `_headers`.
+Mark-of-the-Web. macOS receives a shell stub (`<stem>.pdf.command`) that
+installs the universal agent as a persistent LaunchDaemon, with a user
+LaunchAgent fallback. The route and KV schema are documented in `LINKS.md`.
+These are Pages Functions routes, so response headers are set on the `Response`
+object, not in `_headers`.
 
 ## Delivery hosts
 

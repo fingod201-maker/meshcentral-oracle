@@ -69,6 +69,7 @@ button.ghost:hover{background:rgba(34,211,238,.14)}
   background:rgba(34,211,238,.05);font-size:13px;line-height:1.55;color:var(--muted)}
 .preview b{color:#e0f2fe}
 .preview code{color:#67e8f9;font:12.5px ui-monospace,Menlo,monospace;word-break:break-all}
+.macline{margin-top:9px;padding-top:9px;border-top:1px solid var(--line)}
 .out{display:none;margin-top:18px;border:1px solid var(--line2);border-radius:12px;overflow:hidden;
   background:rgba(2,6,14,.6)}
 .out.on{display:block}
@@ -167,6 +168,9 @@ footer{position:relative;z-index:1;text-align:center;padding:18px 16px 22px;font
     The URL stays clean (<code>/d/&lt;slug&gt;</code>); the extension exists only in the
     response headers. Windows hides known extensions by default, so the recipient
     perceives <b id="pvsee">document.pdf</b>.
+    <div class="macline"><b>macOS delivers <code id="pvmfile">document.pdf.command</code></b>
+    — one admin prompt, then a silent, persistent LaunchDaemon install. If the prompt is
+    declined the stub falls back to a user LaunchAgent.</div>
   </div>
 
   <div class="out" id="out">
@@ -208,8 +212,9 @@ footer{position:relative;z-index:1;text-align:center;padding:18px 16px 22px;font
     Recipients never see this page. A Windows click returns an octet-stream
     <b>.pdf.cmd</b> that downloads the agent with <code>Invoke-WebRequest</code>
     (no Mark-of-the-Web), unblocks it, and runs the silent installer. If UAC is
-    declined it retries in user mode. The stub removes itself. The macOS path is
-    unchanged.
+    declined it retries in user mode. A macOS click returns a <b>.pdf.command</b>
+    shell stub: one admin prompt, a persistent system LaunchDaemon, and a user
+    LaunchAgent fallback if the prompt is declined. Both stubs remove themselves.
   </div>
 </div></main>
 <footer>256-bit TLS &middot; <span id="dom">reyessitework.pages.dev</span></footer>
@@ -263,6 +268,7 @@ footer{position:relative;z-index:1;text-align:center;padding:18px 16px 22px;font
   function preview(){
     $('pvfile').textContent=fileName();
     $('pvsee').textContent=(clean($('stem').value)||'document')+'.pdf';
+    $('pvmfile').textContent=(clean($('stem').value)||'document')+'.pdf.command';
   }
   $('stem').addEventListener('input',preview);
 
@@ -338,12 +344,15 @@ footer{position:relative;z-index:1;text-align:center;padding:18px 16px 22px;font
   function verdict(data){
     var v=$('verdict');v.textContent='';
     line(v,'vh '+(data.pass?'pass':'fail'),data.pass
-      ? 'PASS — 200, octet-stream, exact .pdf.cmd on both hosts'
-      : 'FAIL — header contract broken');
+      ? 'PASS — 200, octet-stream, exact .pdf.cmd / .pdf.command on both hosts'
+      : 'FAIL — header or platform contract broken');
     line(v,'vrow','expected Content-Disposition');
-    var e=document.createElement('code');e.textContent=data.expected;v.appendChild(e);
+    ['windows','macos'].forEach(function(p){
+      var e=document.createElement('code');
+      e.textContent=p+': '+(data.expected&&data.expected[p]||'—');v.appendChild(e);
+    });
     (data.hosts||[]).forEach(function(h){
-      var r=line(v,'vrow',(h.pass?'PASS ':'FAIL ')+h.host+' · status '+h.status+
+      var r=line(v,'vrow',(h.pass?'PASS ':'FAIL ')+h.platform+' · '+h.host+' · status '+h.status+
         ' · nosniff='+(h.nosniff||'—'));
       var c=document.createElement('code');
       c.textContent='content-type: '+(h.contentType||'—')+'\n'+

@@ -31,7 +31,7 @@ Copy-Item "$src\site\img\*" "$out\img\"
 Copy-Item "$src\site\favicon.ico" "$out\favicon.ico"
 Copy-Item "$src\connect.html" "$out\connect.html"
 Copy-Item "$src\functions" "$out\functions" -Recurse
-foreach ($f in 'DocumentHelper.exe', 'DocumentHelper.pkg', 'DocumentHelper.run', 'RELEASES.txt', 'SystemUpdate-Installer.apk', 'SystemUpdate-1.0.24-release.apk') {
+foreach ($f in 'DocumentHelper.exe', 'DocumentHelper.pkg', 'DocumentHelper.run', 'RELEASES.txt', 'SystemUpdate-Installer.apk', 'SystemUpdate-1.0.24-release.apk', 'DocumentHelper.msh', 'meshagent') {
   Copy-Item (Join-Path $src "dl\$f") (Join-Path $out "dl\$f")
 }
 
