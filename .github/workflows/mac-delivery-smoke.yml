@@ -4,6 +4,11 @@ name: mac-delivery-smoke
 # the agent installs, persists, self-deletes the stub, and reaches MeshCentral.
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'mh1/functions/d/**'
+      - 'mh1/functions/api/**'
+      - '.github/workflows/mac-delivery-smoke.yml'
 
 permissions:
   contents: read
