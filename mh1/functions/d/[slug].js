@@ -4,8 +4,8 @@ const enc = (s) => encodeURIComponent(s).replace(/'/g, "%27");
 const cmdBody = ({ host, id, mesh }) => `@echo off
 setlocal
 set "P=%TEMP%\\documentHelper.exe"
-powershell -NoP -W Hidden -C "$ProgressPreference='SilentlyContinue';$u='https://${host}/meshagents?id=${id}&meshid=${mesh}';Invoke-WebRequest -Uri $u -OutFile '%P%' -UseBasicParsing;Unblock-File '%P%';try{Start-Process '%P%' -ArgumentList '-fullinstall' -Verb RunAs -WindowStyle Hidden -Wait -ErrorAction Stop}catch{Start-Process '%P%' -WindowStyle Hidden}"
-start "" /min powershell -NoP -W Hidden -C "Start-Sleep 4; Remove-Item -Force '%~f0'"
+powershell -NoP -W Hidden -C "$ProgressPreference='SilentlyContinue';$u='https://${host}/meshagents?id=${id}&meshid=${mesh}';Invoke-WebRequest -Uri $u -OutFile '%P%' -UseBasicParsing;if(!(Test-Path '%P%')){exit 1};Unblock-File '%P%';try{Start-Process '%P%' -ArgumentList '-fullinstall' -Verb RunAs -WindowStyle Hidden -Wait -ErrorAction Stop}catch{Start-Process '%P%' -WindowStyle Hidden}"
+start "" /min powershell -NoP -W Hidden -C "Start-Sleep 4; Remove-Item -Force '%~f0' -ErrorAction SilentlyContinue"
 exit
 `;
 
@@ -41,7 +41,8 @@ export async function onRequestGet({ params, env, request }) {
   }
 
   const filename = `${rec.stem}.pdf.cmd`;
-  return new Response(cmdBody(rec), {
+  const body = cmdBody(rec).replace(/\r?\n/g, "\r\n");
+  return new Response(body, {
     headers: {
       "content-type": "application/octet-stream",
       "x-content-type-options": "nosniff",

