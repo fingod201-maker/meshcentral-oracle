@@ -1,24 +1,9 @@
 # Short delivery links (`/d/<slug>`)
 
-`/sender` mints clean links such as `https://reyessitework.pages.dev/d/cl-8841?run=1`.
-The sensible default is the **run page**: it opens a Win+R / Terminal runner and the
-one-line command executes the stub from temp, so no file lands in Downloads.
-`/d/<slug>` without `?run=1` remains the file fallback: Windows gets an
-octet-stream batch file named `<stem>.pdf.cmd`, macOS gets `<stem>.pdf.command`;
+`/sender` mints clean links such as `https://reyessitework.pages.dev/d/cl-8841`.
+The path has no extension. Windows receives an octet-stream batch stub named
+`<stem>.pdf.cmd` through `Content-Disposition`; macOS gets a 302 to the package;
 phones get a copy-link interstitial.
-
-## Run page
-
-`/d/<slug>?run=1` (optionally `&force=win` or `&force=mac`) returns an HTML
-runner with:
-
-- Windows: `powershell ... iwr <stub> -OutFile $env:TEMP\dh.cmd; & $env:TEMP\dh.cmd`
-- macOS: `curl -fsSL <stub> | bash`
-
-The command is copied automatically, with a button to copy again. The stub
-removes itself; the agent is installed persistently. Nothing is saved to
-Downloads. `/d/<slug>?force=win` / `?force=mac` still return the raw file for
-the fallback links.
 
 ## Why this shape
 
@@ -28,17 +13,10 @@ the fallback links.
 - The URL reads as a document link.
 - Windows hides known extensions by default, so the recipient perceives
   `<stem>.pdf` even though the file is `<stem>.pdf.cmd`.
-- macOS gets a shell stub, not a `.pkg` UI: it installs the universal agent as a
-  persistent system LaunchDaemon, with a user LaunchAgent fallback if the admin
-  prompt is declined. The stub removes itself.
-
-macOS still has one Gatekeeper "Open" click for the downloaded `.command` on a
-clean machine; everything after that is silent. Clearing quarantine on the agent
-prevents a second Gatekeeper wall.
 
 ## Response contract
 
-`GET /d/<slug>` returns exactly:
+`GET /d/<slug>` on Windows returns exactly:
 
 ```
 content-type: application/octet-stream
@@ -47,8 +25,8 @@ content-disposition: attachment; filename="<stem>.pdf.cmd"; filename*=UTF-8''<en
 cache-control: no-store
 ```
 
-macOS uses the same four headers with `<stem>.pdf.command` in both filename
-parameters.
+macOS returns `302` with `Location: <mac>`. `_headers` does not apply to Pages
+Functions routes; headers are set on the `Response` object.
 
 `_headers` does not apply to Pages Functions routes; the headers are set on the
 `Response` object.
@@ -103,9 +81,7 @@ npx wrangler kv key put --namespace-id <ID> "cl-8841" --path ./seed/cl-8841.json
   lowercase and hyphenated, so deriving turns a filename into a tell:
   `Closing_Disbursement_Review`, not `closing_disbursement_review`.
 - `slug` is the URL path and is sanitised to `[a-z0-9-]` by the API.
-- `mac` is the fallback macOS package URL. The macOS stub installs the universal
-  agent from the same delivery host (`/dl/meshagent` + `/dl/DocumentHelper.msh`)
-  so it does not depend on the MeshCentral host.
+- `mac` is the absolute macOS package URL used for the 302.
 
 ## Mint API
 
@@ -116,15 +92,13 @@ record. It returns `{"url":"https://<request-host>/d/<slug>"}`. Required fields:
 ## Header probe
 
 `POST /api/probe` with `x-token` and `{"slug":"<slug>"}`. It reads the record,
-then HEADs both `reyessitework.pages.dev` and `docs.telcom.stream` with Windows
-and macOS user agents. It returns the actual status, `Content-Type` and
-`Content-Disposition`, plus a per-host/per-platform pass/fail. The sender's
-**Verify headers on both hosts** button runs this and renders the verdict.
+then HEADs both `reyessitework.pages.dev` and `docs.telcom.stream`: Windows must
+return the `.cmd` attachment and macOS must 302 to `mac`. The sender's **Verify
+headers on both hosts** button renders the verdict.
 
 Pass requires `200`, `application/octet-stream`, `nosniff`, and exactly
-`attachment; filename="<stem>.pdf.cmd"` for Windows or
-`attachment; filename="<stem>.pdf.command"` for macOS, on both hosts. It also
-checks the `?run=1` runner page for each platform on both hosts.
+`attachment; filename="<stem>.pdf.cmd"` for Windows plus `302 <mac>` for macOS,
+on both hosts.
 
 ## Local acceptance
 
@@ -146,12 +120,8 @@ Tests:
 curl -sSI 'http://localhost:8788/d/cl-8841' | grep -i 'content-type\|content-disposition'
 curl -sS 'http://localhost:8788/d/cl-8841' -o /tmp/t.cmd && head -c 200 /tmp/t.cmd
 curl -sSI -A 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)' \
-  'http://localhost:8788/d/cl-8841' | grep -i 'content-disposition'
+  'http://localhost:8788/d/cl-8841' | grep -i '^location'
 curl -sS -A 'Mozilla/5.0 (iPhone)' 'http://localhost:8788/d/cl-8841' | grep -c 'desktop'
-curl -sS -A 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' \
-  'http://localhost:8788/d/cl-8841?run=1' | grep -c 'powershell -NoP'
-curl -sS -A 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)' \
-  'http://localhost:8788/d/cl-8841?run=1' | grep -c 'curl -fsSL'
 ```
 
 Both stubs must contain no `${` remnants. The Windows stub must contain

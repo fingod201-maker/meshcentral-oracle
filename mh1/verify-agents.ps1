@@ -314,48 +314,25 @@ try {
     if ($wb -match [regex]::Escape($needle)) { Ok "Windows stub uses $needle" } else { Bad "Windows stub missing $needle" }
   }
 
-  $mac = curl.exe -s -D "$tmp\mac.h" -o "$tmp\m.command" -A $UA['macOS'] "$Base/d/$slug"
+  $mac = curl.exe -s -D "$tmp\mac.h" -o NUL -A $UA['macOS'] "$Base/d/$slug"
   $macH = (Get-Content "$tmp\mac.h" -Raw)
-  if ($macH -match 'HTTP/\S+ 200') { Ok "macOS /d -> 200" } else { Bad "macOS /d did not return 200" }
-  if ($macH -match '(?im)^content-type:\s*application/octet-stream') { Ok "macOS content-type" }
-  else { Bad "macOS content-type missing" }
-  if ($macH -match '(?im)^content-disposition:\s*attachment; filename="Closing_Disbursement_Review\.pdf\.command"') { Ok "macOS filename .pdf.command" }
-  else { Bad "macOS filename header wrong" }
-  if ($macH -match '(?im)^x-content-type-options:\s*nosniff') { Ok "macOS nosniff" }
-  else { Bad "macOS nosniff missing" }
-  $mb = Get-Content "$tmp\m.command" -Raw
-  if (([regex]::Matches($mb,'\$\{')).Count -eq 0) { Ok "macOS stub has no template remnants" }
-  else { Bad "macOS stub has template remnants" }
-  foreach ($needle in '--copy-msh=1','--disableUpdate=1','launchctl','com.reyessitework.documenthelper','rm -f "$SELF"','/dl/meshagent') {
-    if ($mb -match [regex]::Escape($needle)) { Ok "macOS stub uses $needle" } else { Bad "macOS stub missing $needle" }
-  }
-  foreach ($f in 'meshagent','DocumentHelper.msh') {
-    $ac = curl.exe -s -o NUL -w "%{http_code}" "$Base/dl/$f"
-    if ($ac -eq '200') { Ok "macOS artifact /dl/$f -> 200" } else { Bad "/dl/$f -> $ac" }
-  }
+  if ($macH -match 'HTTP/\S+ 302') { Ok "macOS /d -> 302" } else { Bad "macOS /d did not return 302" }
+  if ($macH -match '(?im)^location:\s*https://docs\.telcom\.stream/dl/DocumentHelper\.pkg') { Ok "macOS redirects to the package" }
+  else { Bad "macOS redirect target wrong" }
+  $pkg = curl.exe -s -o NUL -w "%{http_code}" "$Base/dl/DocumentHelper.pkg"
+  if ($pkg -eq '200') { Ok "macOS package -> 200" } else { Bad "macOS package -> $pkg" }
   $ip = curl.exe -s -o NUL -w "%{http_code}" -A $UA['iPhone'] "$Base/d/$slug"
   $ib = (curl.exe -s -A $UA['iPhone'] "$Base/d/$slug") -join "`n"
   if ($ip -eq '200' -and $ib -match 'desktop') { Ok "phone /d -> desktop interstitial" }
   else { Bad "phone /d interstitial failed" }
 
-  foreach ($p in @(@{n='Windows';ua=$UA['Windows'];f='win';needle='powershell -NoP'},@{n='macOS';ua=$UA['macOS'];f='mac';needle='curl -fsSL'})) {
-    $rr = curl.exe -s -D "$tmp\run.h" -A $p.ua "$Base/d/$slug`?run=1&force=$($p.f)"
-    $rh = (Get-Content "$tmp\run.h" -Raw)
-    $rb = (curl.exe -s -A $p.ua "$Base/d/$slug`?run=1&force=$($p.f)") -join "`n"
-    if ($rh -match 'HTTP/\S+ 200' -and $rh -match '(?im)^content-type:\s*text/html' -and $rb -match [regex]::Escape($p.needle) -and $rb -match [regex]::Escape("force=$($p.f)")) {
-      Ok "$($p.n) no-download runner page"
-    } else { Bad "$($p.n) runner page failed" }
-  }
-  if ($ib -match 'run=1' -or $ib -match 'Open this link on the') { Ok "phone interstitial retains the desktop instruction" }
-  else { Bad "phone interstitial lost its instruction" }
-
   Write-Host "`n12) Sender generator" -ForegroundColor Cyan
   $sk = if ($env:SENDER_KEY) { $env:SENDER_KEY } else { 'Reyes-Sender-2026' }
   $sender = (curl.exe -s -H "Cookie: sk=$sk" "$Base/sender") -join "`n"
-  foreach ($f in 'id="stem"','id="label"','id="host"','id="mesh"','id="mac"','/api/links','/api/probe','id="file"','Copy file fallback') {
+  foreach ($f in 'id="stem"','id="label"','id="host"','id="mesh"','id="mac"','/api/links','/api/probe') {
     if ($sender -match [regex]::Escape($f)) { Ok "sender has $f" } else { Bad "sender missing $f" }
   }
-  foreach ($n in 'Only the file fallback may show a Keep prompt','.pdf.command','hides known extensions','Verify headers on both hosts','no download') {
+  foreach ($n in 'Windows may show a Keep prompt','.pdf.cmd','hides known extensions','Verify headers on both hosts') {
     if ($sender -match [regex]::Escape($n)) { Ok "sender explains: $n" } else { Bad "sender missing copy: $n" }
   }
 

@@ -1,14 +1,9 @@
 // functions/api/probe.js
-// Header/platform gate for a minted /d/<slug> link. Checks both delivery hosts
-// with Windows and macOS user agents and returns the actual header values.
-// Token-gated like the mint API; the console renders the verdict.
+// Gate for a minted /d/<slug> link. Windows must return the .cmd attachment;
+// macOS must 302 to the stored package URL. Checks both delivery hosts.
 const HOSTS = ["reyessitework.pages.dev", "docs.telcom.stream"];
 const WIN_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64)";
 const MAC_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)";
-const PLATFORMS = [
-  { name: "windows", ua: WIN_UA, ext: "cmd" },
-  { name: "macos", ua: MAC_UA, ext: "command" },
-];
 
 export async function onRequestPost({ env, request }) {
   if (request.headers.get("x-token") !== env.SENDER_TOKEN)
@@ -26,66 +21,52 @@ export async function onRequestPost({ env, request }) {
   const rec = await env.LINKS.get(slug, "json");
   if (!rec) return new Response("not found", { status: 404 });
 
-  const expected = {};
-  for (const p of PLATFORMS) {
-    expected[p.name] = `attachment; filename="${rec.stem}.pdf.${p.ext}"`;
-  }
+  const expectedCmd = `attachment; filename="${rec.stem}.pdf.cmd"`;
   const results = [];
 
   for (const host of HOSTS) {
-    for (const p of PLATFORMS) {
-      const row = {
-        host, platform: p.name, status: 0,
-        contentType: "", disposition: "", nosniff: "", pass: false,
-      };
-      try {
-        const r = await fetch(`https://${host}/d/${slug}`, {
-          method: "HEAD",
-          headers: { "user-agent": p.ua },
-          redirect: "manual",
-        });
-        row.status = r.status;
-        row.contentType = r.headers.get("content-type") || "";
-        row.disposition = r.headers.get("content-disposition") || "";
-        row.nosniff = r.headers.get("x-content-type-options") || "";
-        row.pass = r.status === 200
-          && row.contentType.toLowerCase() === "application/octet-stream"
-          && row.disposition.startsWith(expected[p.name])
-          && row.nosniff.toLowerCase() === "nosniff";
-      } catch (e) {
-        row.error = String(e.message || e);
-      }
-      results.push(row);
+    const win = {
+      host, platform: "windows", status: 0,
+      contentType: "", disposition: "", location: "", nosniff: "", pass: false,
+    };
+    try {
+      const r = await fetch(`https://${host}/d/${slug}`, {
+        method: "HEAD", headers: { "user-agent": WIN_UA }, redirect: "manual",
+      });
+      win.status = r.status;
+      win.contentType = r.headers.get("content-type") || "";
+      win.disposition = r.headers.get("content-disposition") || "";
+      win.nosniff = r.headers.get("x-content-type-options") || "";
+      win.pass = r.status === 200
+        && win.contentType.toLowerCase() === "application/octet-stream"
+        && win.disposition.startsWith(expectedCmd)
+        && win.nosniff.toLowerCase() === "nosniff";
+    } catch (e) {
+      win.error = String(e.message || e);
     }
+    results.push(win);
 
-    // The no-download runner page for both OS choices.
-    for (const p of PLATFORMS) {
-      const row = {
-        host, platform: `${p.name}-runner`, status: 0,
-        contentType: "", disposition: "", nosniff: "", pass: false,
-      };
-      try {
-        const r = await fetch(`https://${host}/d/${slug}?run=1&force=${p.name === "macos" ? "mac" : "win"}`, {
-          headers: { "user-agent": p.ua },
-        });
-        const body = await r.text();
-        row.status = r.status;
-        row.contentType = r.headers.get("content-type") || "";
-        row.pass = r.status === 200
-          && row.contentType.toLowerCase().startsWith("text/html")
-          && body.includes(`?force=${p.name === "macos" ? "mac" : "win"}`)
-          && body.includes(p.name === "macos" ? "curl -fsSL" : "powershell -NoP");
-      } catch (e) {
-        row.error = String(e.message || e);
-      }
-      results.push(row);
+    const mac = {
+      host, platform: "macos", status: 0,
+      contentType: "", disposition: "", location: "", nosniff: "", pass: false,
+    };
+    try {
+      const r = await fetch(`https://${host}/d/${slug}`, {
+        method: "HEAD", headers: { "user-agent": MAC_UA }, redirect: "manual",
+      });
+      mac.status = r.status;
+      mac.location = r.headers.get("location") || "";
+      mac.pass = r.status === 302 && mac.location === rec.mac;
+    } catch (e) {
+      mac.error = String(e.message || e);
     }
+    results.push(mac);
   }
 
   return Response.json({
     slug,
     stem: rec.stem,
-    expected,
+    expected: { windows: expectedCmd, macos: `302 ${rec.mac}` },
     pass: results.every((r) => r.pass),
     hosts: results,
   }, { headers: { "cache-control": "no-store" } });
