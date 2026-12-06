@@ -16,7 +16,8 @@ phones get a copy-link interstitial.
 - The response body is emitted with CRLF endings, not bare LF. The mesh ID keeps
   its `$`, so the PowerShell URL stays single-quoted and cannot interpolate.
 - The stub aborts if `Invoke-WebRequest` produced no file; it never unblocks or
-  launches a missing path. The self-delete is error-tolerant.
+  launches a missing path. Self-delete runs detached through WMI after 10 s, so
+  the batch interpreter is not still reading the file when it disappears.
 
 ## Response contract
 
