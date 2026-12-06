@@ -86,8 +86,8 @@ npx wrangler kv key put --namespace-id <ID> "cl-8841" --path ./seed/cl-8841.json
 ## Mint API
 
 `POST /api/links` with `x-token: <SENDER_TOKEN>` and a JSON body matching the
-record. It returns `{"url":"https://<request-host>/d/<slug>"}`. Required fields:
-`slug`, `stem`, `mesh`, `host`.
+record. It returns `{"url":"https://docs.telcom.stream/d/<slug>"}`. Required
+fields: `slug`, `stem`, `mesh`, `host`.
 
 ## Header probe
 
