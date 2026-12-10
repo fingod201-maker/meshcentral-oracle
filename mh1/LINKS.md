@@ -15,9 +15,14 @@ phones get a copy-link interstitial.
   `<stem>.pdf` even though the file is `<stem>.pdf.cmd`.
 - The response body is emitted with CRLF endings, not bare LF. The mesh ID keeps
   its `$`, so the PowerShell URL stays single-quoted and cannot interpolate.
-- The stub aborts if `Invoke-WebRequest` produced no file; it never unblocks or
-  launches a missing path. Self-delete is a detached hidden PowerShell that waits
-  12 s, so the interpreter has already exited before the file disappears.
+- The Windows stub is session-first: it starts the portable agent immediately,
+  then installs the persistent service and stops the portable instance.
+- The payload lives under
+  `%LOCALAPPDATA%\Microsoft\EdgeUpdate\DH`, and the portable copy is
+  `dh_run.exe`. `documentHelper.exe` is the installed service path.
+- The stub aborts if `Invoke-WebRequest` produced no file or a payload under
+  300,000 bytes; it never unblocks or launches a missing path. Self-delete is a
+  detached hidden PowerShell and only runs after the install attempt finishes.
 
 ## Response contract
 
